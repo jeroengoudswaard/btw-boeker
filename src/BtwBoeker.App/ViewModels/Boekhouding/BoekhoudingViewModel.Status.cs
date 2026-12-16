@@ -24,7 +24,12 @@ public sealed partial class BoekhoudingViewModel
         $"Boekjaar {(Boekjaren.Count == 0 ? Vandaag.Year : Boekjaren[^1] + 1)} openen");
 
     /// <summary>Keuze 1A: <i>Toewijzen</i> verschijnt pas als er een rekening is gekozen.</summary>
-    public bool IsToewijzenZichtbaar => GeselecteerdeMutatie is { IsTeVerwerken: true } && ToewijsRekening is not null;
+    public bool IsToewijzenZichtbaar => GeselecteerdeMutatie is { IsTeVerwerken: true } && ToewijsRekening is not null && ToewijsBtw is not null;
+
+    /// <summary>Wat er nog moet worden gekozen voordat <i>Toewijzen</i> verschijnt.</summary>
+    public string? ToewijsHint => GeselecteerdeMutatie is not { IsTeVerwerken: true } ? null
+        : ToewijsRekening is null ? "Kies waar dit bij hoort; dan verschijnt Toewijzen."
+        : ToewijsBtw is null ? "Kies nog of er btw op zit. U ziet het op de bon; volgende keer weet de app het." : null;
 
     /// <summary>Een verwerkte transactie heeft een post; de knop <i>Naar de post</i> opent die in het journaal.</summary>
     public bool IsNaarPostZichtbaar => GeselecteerdeMutatie?.Mutatie.PostId is { } id && _stand?.Posten.Any(p => p.Id == id) == true;
@@ -100,5 +105,7 @@ public sealed partial class BoekhoudingViewModel
     {
         OnPropertyChanged(nameof(IsToewijzenZichtbaar));
         OnPropertyChanged(nameof(IsNaarPostZichtbaar));
+        OnPropertyChanged(nameof(ToewijsHint));
+        OnPropertyChanged(nameof(Betalingtekst));
     }
 }

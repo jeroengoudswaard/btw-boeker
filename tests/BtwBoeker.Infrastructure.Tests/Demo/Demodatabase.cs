@@ -3,6 +3,7 @@ using BtwBoeker.Application.Database;
 using BtwBoeker.Domain.Administraties;
 using BtwBoeker.Domain.Financien;
 using BtwBoeker.Domain.Financien.Boekhouding;
+using BtwBoeker.Domain.Financien.Btw;
 using BtwBoeker.Infrastructure.Database;
 
 namespace BtwBoeker.Infrastructure.Tests.Demo;
@@ -67,11 +68,28 @@ internal static class Demodatabase
                 new RegelInvoerId(id[credit], null, Bedrag.Nul, new Bedrag(centen)),
             ]);
 
+        // Met btw (besluit 50): bedragen inclusief 21 %, de btw op de eigen rekeningen.
+        await dienst.ZorgVoorRekeningenAsync(ver, [RekeningRol.TeBetalenBtw, RekeningRol.Voorbelasting]);
+        var rollen = (await dienst.LaadAsync(ver)).Rekeningen.Where(r => r.Rol != RekeningRol.Geen).ToDictionary(r => r.Rol, r => r.Id);
+        PostInvoer MetBtw(DateOnly datum, string omschrijving, int rekening, long totaal, bool isOmzet)
+        {
+            var deel = Btwdeel.Van(totaal, 21);
+            var code = new BtwCode(isOmzet ? BtwSoort.Omzet : BtwSoort.Voorbelasting, 21);
+            RegelInvoerId Regel(int rek, long centen, bool debet, BtwCode? btw) =>
+                debet ? new(rek, null, new Bedrag(centen), Bedrag.Nul, btw) : new(rek, null, Bedrag.Nul, new Bedrag(centen), btw);
+            return new(null, memoriaal, datum, omschrijving,
+            [
+                Regel(id[rekening], deel.Grondslag, !isOmzet, code),
+                Regel(rollen[isOmzet ? RekeningRol.TeBetalenBtw : RekeningRol.Voorbelasting], deel.Btw, !isOmzet, code),
+                Regel(id[1100], totaal, isOmzet, null),
+            ]);
+        }
+
         for (var maand = 1; maand <= laatsteMaand; maand++)
         {
             var dag = new DateOnly(jaar, maand, 1);
-            await dienst.BoekAsync(ver, Post(dag.AddDays(4), "Omzet verhuur", 1100, 8400, 22_000));
-            await dienst.BoekAsync(ver, Post(dag.AddDays(9), "Energie", 4200, 1100, 15_000));
+            await dienst.BoekAsync(ver, MetBtw(dag.AddDays(4), "Omzet verhuur", 8400, 96_800, isOmzet: true));
+            await dienst.BoekAsync(ver, MetBtw(dag.AddDays(9), "Energie", 4200, 15_000, isOmzet: false));
             await dienst.BoekAsync(ver, Post(dag.AddDays(14), "Klein onderhoud", 4100, 1000, 2_350 + maand * 115));
         }
 
@@ -79,6 +97,13 @@ internal static class Demodatabase
         await dienst.BoekAsync(ver, Post(new DateOnly(jaar, Math.Min(laatsteMaand, 3), 20), "Parkbijdrage", 4000, 1100, 86_400));
         await dienst.BoekAsync(ver, Post(new DateOnly(jaar, Math.Min(laatsteMaand, 5), 12), "Verhuur, contant betaald", 1000, 8400, 64_250));
         await dienst.BewaarConceptAsync(ver, Post(new DateOnly(jaar, laatsteMaand, 25), "Groot onderhoud: schilderwerk", 4110, 1100, 120_000));
+
+        // De oudere aangiften zijn gedaan; de laatste staat nog open als daar nog tijd voor is.
+        var vandaag = DateOnly.FromDateTime(nu.Date);
+        foreach (var tijdvak in Btwaangifterekenaar.OpenTijdvakken(await dienst.LaadAsync(ver), Btwtijdvaksoort.Kwartaal, vandaag).Where(t => t.UiterlijkAangeven < vandaag))
+        {
+            await dienst.MarkeerAangegevenAsync(ver, tijdvak);
+        }
     }
 
     private sealed class VasteTijd(DateTimeOffset nu) : TimeProvider

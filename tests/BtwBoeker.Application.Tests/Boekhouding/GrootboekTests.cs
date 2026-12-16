@@ -109,4 +109,19 @@ public class GrootboekTests
         Assert.Contains(tabel.Rijen, r => r.IsKop && Equals(r.Cellen[0], "Activa"));
         Assert.Contains(tabel.Rijen, r => r.IsTotaal);
     }
+
+    [Fact]
+    public void Zonder_rubrieken_geen_kopje_Overig_in_het_rapport()
+    {
+        Basis();
+        foreach (var rekening in _data.Stand.Rekeningen)
+        {
+            rekening.Wijzig(rekening.Naam, null, rekening.Soort);
+        }
+
+        var tabel = Rapporten.WinstEnVerlies(Grootboek.WinstEnVerlies(_data.Stand, 2026), "Mijn administratie");
+
+        Assert.DoesNotContain(tabel.Rijen, r => $"{r.Cellen[0]}".Contains("Overig", StringComparison.Ordinal));
+        Assert.Contains(tabel.Rijen, r => Equals(r.Cellen[0], "Totaal lasten"));
+    }
 }

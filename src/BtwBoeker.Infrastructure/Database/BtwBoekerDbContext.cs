@@ -39,6 +39,7 @@ public sealed class BtwBoekerDbContext(DbContextOptions<BtwBoekerDbContext> opti
     public DbSet<Domain.Financien.Bijlagen.Bijlage> Bijlagen => Set<Domain.Financien.Bijlagen.Bijlage>();
     public DbSet<Jaarrekeningindeling> Jaarrekeningindelingen => Set<Jaarrekeningindeling>();
     public DbSet<Domain.Financien.Bijlagen.BijlageInhoud> BijlageInhoud => Set<Domain.Financien.Bijlagen.BijlageInhoud>();
+    public DbSet<Domain.Financien.Btw.AangegevenTijdvak> AangegevenTijdvakken => Set<Domain.Financien.Btw.AangegevenTijdvak>();
     internal DbSet<StartwizardRij> Startwizard => Set<StartwizardRij>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
@@ -51,6 +52,7 @@ public sealed class BtwBoekerDbContext(DbContextOptions<BtwBoekerDbContext> opti
             b.HasIndex(a => a.Soort).IsUnique();
             b.Property(a => a.Naam).IsRequired().HasMaxLength(Administratie.MaximaleNaamLengte);
             b.Property(a => a.ZonderBonDrempel).HasDefaultValue(Administratie.StandaardZonderBonDrempel).HasSentinel(-1L);
+            b.Property(a => a.Btwtijdvaksoort).HasDefaultValue(Domain.Financien.Btw.Btwtijdvaksoort.Kwartaal).HasSentinel((Domain.Financien.Btw.Btwtijdvaksoort)0);
 
             b.HasData(new { Id = 1, Soort = AdministratieSoort.Standaard, Naam = Administratie.Standaardnaam });
         });
@@ -59,6 +61,13 @@ public sealed class BtwBoekerDbContext(DbContextOptions<BtwBoekerDbContext> opti
         RelatieConfiguratie.Configureer(modelBuilder);
         BijlageConfiguratie.Configureer(modelBuilder);
         JaarrekeningConfiguratie.Configureer(modelBuilder);
+        modelBuilder.Entity<Domain.Financien.Btw.AangegevenTijdvak>(b =>
+        {
+            b.ToTable("AangegevenTijdvakken");
+            b.HasKey(a => a.Id);
+            b.Ignore(a => a.Tijdvak);
+            b.HasIndex(a => new { a.Administratie, a.Van, a.Soort }).IsUnique();
+        });
         modelBuilder.Entity<StartwizardRij>(b =>
         {
             b.ToTable("Startwizard");

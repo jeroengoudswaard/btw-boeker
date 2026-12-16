@@ -17,6 +17,22 @@ public partial class ShellWindow : Window
     {
         InitializeComponent();
         DataContext = _viewModel = viewModel;
+        SizeChanged += (_, _) => PasNavigatieAan();
+        viewModel.Hulp.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(HulpViewModel.IsOpen))
+            {
+                PasNavigatieAan();
+            }
+        };
+    }
+
+    /// <summary>Besluit 55: in een smal venster klapt de navigatie in tot de pictogrammen zolang de hulp open is, zodat de pagina leesbaar blijft.</summary>
+    private void PasNavigatieAan()
+    {
+        var ingeklapt = _viewModel.Hulp.IsOpen && ActualWidth < 1150;
+        Navigatierand.Width = ingeklapt ? 72 : 248;
+        Navigatiebalk.Tag = ingeklapt ? "Ingeklapt" : null;
     }
 
     /// <summary>UX-review stap 1: afgeronde hoeken (Windows 11) zodra het venster een handle heeft.</summary>

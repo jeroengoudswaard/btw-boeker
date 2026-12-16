@@ -249,6 +249,8 @@ public sealed class AppUiTests : IDisposable
         transacties.Rows[0].Select();
         var rekening = Zoek(venster, "Toewijsrekening").AsComboBox();
         rekening.Select(rekening.Items.ToList().FindIndex(i => i.Name.StartsWith("4115", StringComparison.Ordinal)));
+        // Besluit 52: bij een rekening zonder eerdere btw kiest de gebruiker het tarief zelf; pas dan staat de knop er.
+        Zoek(venster, "Toewijsbtw").AsComboBox().Select("Geen btw");
         Zoek(venster, "Toewijzen").AsButton().Invoke();
 
         Assert.True(Retry.WhileFalse(() => TellerIs("Nav_Boekhouding.Bank", "2 te doen"), Wachttijd).Result, "De teller van Bank liep niet mee.");
@@ -332,7 +334,11 @@ public sealed class AppUiTests : IDisposable
             Zoek(venster, $"Nav_Boekhouding.{onderdeel}");
         }
 
+        // Besluit 52: een nieuwe boeking begint met het eenvoudige formulier; zelf debet en credit invullen blijft mogelijk.
         Zoek(venster, "NieuwePost").AsButton().Invoke();
+        Zoek(venster, "BoekingBedrag");
+        Zoek(venster, "BoekingVoorbeeld").Patterns.ExpandCollapse.Pattern.Expand();
+        Zoek(venster, "BoekingZelf").AsButton().Invoke();
         Zoek(venster, "PostEditor");
         Zoek(venster, "PostOmschrijving");
         Bewaar(venster, "11-boekhouding-nieuwe-post");
@@ -535,6 +541,95 @@ public sealed class AppUiTests : IDisposable
             _app!.Dispose();
             _app = null;
         }
+    }
+
+    /// <summary>
+    /// Alle schermen met verzonnen gegevens, om de eenvoud en samenhang te beoordelen (besluit 54). Draait alleen als
+    /// <c>BTWBOEKER_REVIEW</c> naar een map wijst.
+    /// </summary>
+    [Fact(Timeout = Timeout * 2)]
+    [Trait("Categorie", "Schermafbeeldingen")]
+    public async Task Alle_schermen_voor_de_review()
+    {
+        var uitvoer = Environment.GetEnvironmentVariable("BTWBOEKER_REVIEW");
+        if (string.IsNullOrWhiteSpace(uitvoer))
+        {
+            return;
+        }
+
+        Directory.CreateDirectory(uitvoer);
+        var db = Path.Combine(_datamap, "vakantiehuis.btwdb");
+        await Demodatabase.MaakAsync(db, DateTimeOffset.Now);
+        await using (var sessie = await Demodatabase.OpenAsync(db))
+        {
+            var dienst = new Application.Boekhouding.BoekhoudingDienst(sessie, TimeProvider.System);
+            var stand = await dienst.LaadAsync(Domain.Administraties.AdministratieSoort.Standaard);
+            var datum = DateOnly.FromDateTime(DateTime.Today).AddDays(-5);
+            var afschrift = Application.Bank.Camt053Lezer.Lees(Application.Tests.Bank.CamtVoorbeeld.Stroom(Application.Tests.Bank.CamtVoorbeeld.Xml(
+                Application.Tests.Bank.CamtVoorbeeld.Betaal, "08", new Application.Tests.Bank.VbAfschrift(datum, 0,
+                [
+                    new(-12100, "ICDT", "ESCT", "520", Ref: "E1", Naam: "Energie Voorbeeld BV"),
+                    new(-3495, "ICDT", "ESCT", "520", Ref: "E2", Naam: "Bouwmarkt Voorbeeld", NtryRef: "2"),
+                    new(96800, "RCDT", "ESCT", "544", Ref: "E3", Naam: "Verhuurorganisatie Voorbeeld", NtryRef: "3"),
+                ]))));
+            var voorstel = Application.Bank.BankimportPlanner.Plan(stand, [afschrift]);
+            await new Application.Bank.BankDienst(sessie, TimeProvider.System).ImporteerAsync(Domain.Administraties.AdministratieSoort.Standaard, voorstel,
+                voorstel.Rekeningen.ToDictionary(r => r.Iban.Waarde, _ => new Application.Bank.NieuweBankrekening(stand.Rekeningen.Single(r => r.Nummer == 1100).Id, "BANK", "Betaalrekening")));
+        }
+
+        BewaarInstellingen(new GebruikersInstellingen { LaatsteDatabase = db, Thema = Thema.Licht, StartwizardGetoond = true });
+        var venster = Start();
+        VoerWachtwoordIn(venster, Demodatabase.Wachtwoord);
+        Assert.True(Retry.WhileFalse(() => venster.Title == "vakantiehuis.btwdb – BTW-Boeker", Wachttijd).Result, venster.Title);
+        ZetVenstergrootte(venster);
+        void Foto(string naam)
+        {
+            venster.SetForeground();
+            Schermafbeelding(venster, uitvoer, naam);
+        }
+
+        Zoek(venster, "Stappen");
+        Foto("01-start");
+        Kies(venster, "Nav_Boekhouding.Btw");
+        Zoek(venster, "BtwTotaal");
+        Foto("02-btw");
+        Zoek(venster, "Hulpknop").AsButton().Invoke();
+        Zoek(venster, "HulpTitel");
+        Foto("03-btw-hulp");
+        Kies(venster, "Nav_Boekhouding.Bank");
+        Zoek(venster, "Banktransacties").AsGrid().Rows[0].Select();
+        Zoek(venster, "Toewijsrekening");
+        Foto("04-bank-hulp");
+        Zoek(venster, "HulpSluiten").AsButton().Invoke();
+        Foto("05-bank");
+        Kies(venster, "Nav_Boekhouding.Journaal");
+        Zoek(venster, "Journaalposten");
+        Foto("06-journaal");
+        Zoek(venster, "NieuwePost").AsButton().Invoke();
+        Zoek(venster, "BoekingBedrag").AsTextBox().Text = "121,00";
+        Zoek(venster, "BoekingVoorbeeld").Patterns.ExpandCollapse.Pattern.Expand();
+        Foto("07-nieuwe-boeking");
+        Zoek(venster, "BoekingZelf").AsButton().Invoke();
+        Assert.True(Retry.WhileFalse(() => venster.ModalWindows.Length > 0, Wachttijd).Result, "Geen vraag om de half ingevulde boeking te verwerpen.");
+        venster.ModalWindows[0].FindFirstDescendant(c => c.ByAutomationId("6").Or(c.ByName("Ja")).Or(c.ByName("Yes")))!.AsButton().Invoke();
+        Zoek(venster, "PostEditor");
+        Foto("08-zelf-debet-credit");
+        Kies(venster, "Nav_Boekhouding.Postvak");
+        Foto("09-bonnen");
+        Kies(venster, "Nav_Boekhouding.Rapporten");
+        Zoek(venster, "Rapport");
+        Foto("10-rapporten");
+        KlikOp(venster, "Nav_Boekhouding.Meer");
+        foreach (var (onderdeel, nummer) in new[] { ("Boekingsregels", 11), ("Relaties", 12), ("Rekeningschema", 13), ("Grootboekkaart", 14), ("Boekjaren", 15) })
+        {
+            Kies(venster, $"Nav_Boekhouding.{onderdeel}");
+            Foto($"{nummer}-{onderdeel.ToLowerInvariant()}");
+        }
+
+        Kies(venster, "Nav_Instellingen");
+        Zoek(venster, "AdministratieNaam");
+        Foto("16-instellingen");
+        Sluit(venster);
     }
 
     /// <summary>

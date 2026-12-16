@@ -241,9 +241,15 @@ public sealed partial class PostEditor : ObservableObject
 
     public string Statustekst { get; }
 
+    /// <summary>De kop van het detail: "Nieuwe boeking", "Concept" of "MEM-2026-0004 · Geboekt op 02-11-2026".</summary>
+    public string Koptekst => Id is null ? "Nieuwe boeking" : IsAlleenLezen ? $"{Nummer}  ·  {Statustekst}" : Statustekst;
+
     public bool IsAlleenLezen { get; }
 
     public bool IsBewerkbaar => !IsAlleenLezen;
+
+    /// <summary>Alleen een concept dat al is bewaard; een nieuwe boeking sluit u met ✕.</summary>
+    public bool KanVerwijderen => !IsAlleenLezen && Id is not null;
 
     public IReadOnlyList<Dagboek> Dagboeken { get; }
 
@@ -310,7 +316,7 @@ public sealed partial class PostEditor : ObservableObject
 
     /// <summary>Wat er nog ontbreekt om te boeken.</summary>
     public string? Boekmelding => Fouten.Count > 0 ? Fouten[0]
-        : Regels.Count(r => !r.IsLeeg) < 2 ? "Een post heeft minstens twee regels."
+        : Regels.Count(r => !r.IsLeeg) < 2 ? "Een boeking heeft minstens twee regels."
         : !IsInEvenwicht ? $"Debet en credit verschillen {Verschiltekst}."
         : null;
 

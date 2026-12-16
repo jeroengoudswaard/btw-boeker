@@ -155,7 +155,7 @@ public sealed class Journaalpost
             }
         }
 
-        foreach (var regel in _regels.Where(r => r.IsBtwBedrag && !r.Btw.HeeftBtw))
+        foreach (var regel in _regels.Where(r => IsBtwcodeNodig && r.IsBtwBedrag && !r.Btw.HeeftBtw))
         {
             fouten.Add($"De regel op btw-rekening {regel.Rekening} heeft geen btw-code (soort en tarief).");
         }
@@ -167,6 +167,13 @@ public sealed class Journaalpost
 
         return fouten;
     }
+
+    /// <summary>
+    /// Een btw-regel heeft een code nodig als de post zelf btw oplevert. Niet bij de openingsbalans en de afsluiting, en niet bij
+    /// het verrekenen of betalen van btw: zo'n post raakt alleen balansrekeningen en heeft nergens een code.
+    /// </summary>
+    private bool IsBtwcodeNodig => Soort is PostSoort.Gewoon or PostSoort.Tegenboeking
+        && _regels.Exists(r => r.Btw.HeeftBtw || r.Rekening.Soort == RekeningSoort.Resultaat);
 
     /// <exception cref="InvalidOperationException">Al geboekt of <see cref="Controleer"/> geeft fouten.</exception>
     public void Boek(int volgnummer, DateTime nuUtc)

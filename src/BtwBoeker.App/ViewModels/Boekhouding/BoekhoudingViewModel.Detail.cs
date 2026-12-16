@@ -12,7 +12,7 @@ public sealed partial class BoekhoudingViewModel
     /// <summary>Of het detail van het huidige onderdeel open is.</summary>
     public bool IsDetailOpen => Subtab switch
     {
-        BoekhoudingSubtab.Journaal => Editor is not null,
+        BoekhoudingSubtab.Journaal => Editor is not null || EenvoudigeBoeking is not null,
         BoekhoudingSubtab.Bank => GeselecteerdeMutatie is not null,
         BoekhoudingSubtab.Postvak => GeselecteerdeBon is not null,
         BoekhoudingSubtab.Boekingsregels => GeselecteerdeRegel is not null,
@@ -40,8 +40,9 @@ public sealed partial class BoekhoudingViewModel
         switch (Subtab)
         {
             case BoekhoudingSubtab.Journaal:
-                if (Editor is not null && BevestigVerwerpen())
+                if (IsDetailOpen && BevestigVerwerpen())
                 {
+                    EenvoudigeBoeking = null;
                     _selectieWordtGezet = true;
                     GeselecteerdePost = null;
                     _selectieWordtGezet = false;

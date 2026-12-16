@@ -69,6 +69,41 @@ public static partial class BonHerkenning
             .Take(6)];
     }
 
+    /// <summary>
+    /// Besluit 53: de btw per tarief zoals die op de bon staat, in centen. Een bedrag telt alleen als het klopt met een ander bedrag op
+    /// dezelfde regel (grondslag of totaal), of als het enige bedrag op een btw-regel staat. Zo telt een korting van 21 % niet mee.
+    /// </summary>
+    public static IReadOnlyList<(int Percentage, long Btw)> Btwbedragen(string? tekst)
+    {
+        if (string.IsNullOrWhiteSpace(tekst))
+        {
+            return [];
+        }
+
+        var gevonden = new SortedDictionary<int, long>();
+        foreach (var regel in ZonderDatums(tekst).Split('\n').Where(r => !IsBijkomend(r)))
+        {
+            if (Tarief().Match(regel) is not { Success: true } m)
+            {
+                continue;
+            }
+
+            var percentage = int.Parse(m.Groups["p"].Value, CultureInfo.InvariantCulture);
+            var bedragen = Bedragen(Percentage().Replace(regel, " ")).Select(b => Math.Abs(b.Centen)).Where(c => c > 0).ToList();
+            var btw = bedragen.Count == 1
+                ? Btw().IsMatch(regel) && !regel.Contains("incl", StringComparison.OrdinalIgnoreCase) && !regel.Contains("excl", StringComparison.OrdinalIgnoreCase) ? bedragen[0] : 0
+                : bedragen.Find(b => bedragen.Exists(g => g > b && (Scheelt(g * percentage / 100m, b) || Scheelt(g * percentage / (100m + percentage), b))));
+            if (btw > 0)
+            {
+                gevonden.TryAdd(percentage, btw);
+            }
+        }
+
+        return [.. gevonden.Select(g => (g.Key, g.Value))];
+
+        static bool Scheelt(decimal berekend, long gelezen) => Math.Abs(berekend - gelezen) <= 2;
+    }
+
     private static string ZonderDatums(string tekst) =>
         Datumpatroon().Replace(IsoDatum().Replace(TekstDatum().Replace(tekst, " "), " "), " ");
 
@@ -181,6 +216,12 @@ public static partial class BonHerkenning
 
     [GeneratedRegex(@"\b(btw|vat)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Btw();
+
+    [GeneratedRegex(@"(?<![\d.,])(?<p>21|9)(?:[.,]0+)?\s?%")]
+    private static partial Regex Tarief();
+
+    [GeneratedRegex(@"\d+(?:[.,]\d+)?\s?%")]
+    private static partial Regex Percentage();
 
     [GeneratedRegex(@"te betalen|te voldoen|openstaand", RegexOptions.IgnoreCase)]
     private static partial Regex TeBetalen();

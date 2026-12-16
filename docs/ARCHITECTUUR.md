@@ -267,3 +267,27 @@ CAMT.053 (.001.02/.001.08) ──► Camt053Lezer (pure functie) ──► CamtB
 - Laden: `PostEditor.LaadRegels` voegt een grondslagregel en de direct volgende btw-regel met dezelfde code samen. Incl. of excl. volgt uit wat precies uitkomt; anders incl. met een aangepast btw-bedrag.
 - Een ontbrekende btw-rekening is een fout van de regel ("Wijs eerst een rekening … aan") met `PostEditor.OntbrekendeBtwrekening` en de knop *Naar het rekeningschema* (`BoekhoudingViewModel.NaarRekeningschemaCommand`).
 - Bank: `Boekingsregel.BtwPercentage` (21, 9, 0 of leeg; migratie `BtwOpBoekingsregel`). `Bankmutatie.MaakPost` splitst het bankbedrag (incl. btw) in grondslag en btw-regel. `BankDienst` weigert een regel met tarief zolang de btw-rekening ontbreekt; is de rol later weggehaald, dan maakt de herkenning een post zonder btw.
+
+## Btw-aangifte (fase B3; besluit 51)
+
+- `Btwtijdvak` en `Btwtijdvaksoort` (Domain): begin, einde, uiterste datum en naam van een maand of kwartaal. `Administratie.Btwtijdvaksoort` (standaard kwartaal); `AangegevenTijdvak` bewaart de aangegeven bedragen. Migratie `BtwAangifte` voegt één kolom en één tabel toe.
+- `Btwaangifterekenaar` (Application): `Bereken(stand, tijdvak)` telt geboekte regels per vak (1a, 1b, 1d, 1e, 5b), in centen en in hele euro's. `OpenTijdvakken` begint bij de eerste btw, ook als die nog een concept is.
+- App: `BtwAangifteViewModel` en `BtwAangifteView`, onderdeel `Boekhouding.Btw`. Afdrukken en exporteren via `Rapporten.BtwAangifte`.
+- `Journaalpost.IsBtwcodeNodig`: een regel op een btw-rekening heeft alleen een code nodig als de boeking een grondslag heeft. Zo zijn de btw-betaling en de jaarafsluiting te boeken (fout uit fase B1).
+
+## Eenvoudig boeken (besluiten 52 en 53)
+
+- `EenvoudigeBoeking` (Application) is de invoer in gewone woorden; `Rollen` zegt welke bijzondere rekeningen nodig zijn en `Maak` geeft de journaalregels. `BoekhoudingDienst.BewaarEenvoudigAsync` maakt ontbrekende rekeningen aan en bewaart een concept. `Inhouding` is wat een verhuurorganisatie van de huur afhaalt.
+- `Btwgewoonte` geeft het tarief van de laatste boeking op een rekening. `Betalingherkenning` zoekt bij een banktransactie de openstaande nota of de aangegeven btw.
+- `Stappenplan` (Application) bepaalt de vijf stappen van Start uit de stand van de boekhouding; er wordt niets over de voortgang opgeslagen.
+- `BonHerkenning.Btwbedragen` leest de btw per tarief uit de tekst van een PDF.
+
+## Hulp (besluit 54)
+
+- `Hulpboek` (Application): `Hulponderwerp` met stappen en vragen. Namen tussen accolades volgen de woordenlijst (Expert of Eenvoudig). `Hulpstap.Aanwijzen` is een AutomationId.
+- `HulpViewModel` en `HulpView` in de schil. In een venster smaller dan 1150 DIP klapt de navigatie in tot pictogrammen zolang de hulp open is.
+- Handleiding opnieuw maken na een wijziging: `dotnet test` met `BTWBOEKER_HANDLEIDING=1`; `HulpTests` faalt als `docs/HANDLEIDING.md` achterloopt.
+
+## Leesbare toelichtingen (besluit 55)
+
+- `WpfThemaService` vervangt `TextFillColorSecondaryBrush` door een dekkende kleur per thema, omdat WPF doorschijnende tekst te licht tekent (gemeten #A6A6A6). Bij hoog contrast blijven de kleuren van Windows staan.

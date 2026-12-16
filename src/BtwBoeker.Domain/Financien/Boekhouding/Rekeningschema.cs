@@ -44,6 +44,9 @@ public enum RekeningRol
 
     /// <summary>Openstaande facturen van leveranciers (factuurstelsel, besluit 45).</summary>
     Crediteuren = 7,
+
+    /// <summary>Geld tussen het huisje en de eigenaar: uit eigen zak betaald, of een privé-uitgave van de rekening (besluit 52).</summary>
+    Prive = 8,
 }
 
 /// <summary>Een groep rekeningen, zoals "Huisvesting"; bepaalt de indeling van balans en W&amp;V.</summary>

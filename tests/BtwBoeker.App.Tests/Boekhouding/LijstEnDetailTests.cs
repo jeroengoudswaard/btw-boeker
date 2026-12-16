@@ -166,14 +166,10 @@ public sealed class LijstEnDetailTests : IDisposable
 
         Assert.StartsWith("Saldo ", vm.Banksaldotekst, StringComparison.Ordinal);
         Assert.DoesNotContain("grootboek", vm.Banksaldotekst, StringComparison.Ordinal);
-        if (vm.IsBankAangesloten)
-        {
-            Assert.Null(vm.Bankverschiltekst);
-        }
-        else
-        {
-            Assert.StartsWith("⚠", vm.Bankverschiltekst, StringComparison.Ordinal);
-        }
+
+        // Besluit 55: zolang er transacties wachten is een verschil normaal en staat er geen waarschuwing.
+        Assert.True(vm.AantalTeVerwerken > 0);
+        Assert.Null(vm.Bankverschiltekst);
     }
 
     [Fact]

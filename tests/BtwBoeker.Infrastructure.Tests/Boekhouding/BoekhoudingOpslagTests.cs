@@ -106,6 +106,26 @@ public sealed class BoekhoudingOpslagTests : IAsyncLifetime, IDisposable
         Assert.Equal(Domain.Financien.Btw.BtwCode.Geen, post.Regels.Single(r => r.Rekening.Nummer == 1100).Btw);
     }
 
+    /// <summary>Besluit 51: een gemarkeerde aangifte en het tijdvak van de administratie worden bewaard.</summary>
+    [Fact]
+    public async Task Een_aangifte_markeren_en_heropenen_wordt_opgeslagen()
+    {
+        await ImporteerAsync();
+        var tijdvak = Domain.Financien.Btw.Btwtijdvak.Rond(new DateOnly(2026, 1, 1), Domain.Financien.Btw.Btwtijdvaksoort.Kwartaal);
+
+        await _dienst.MarkeerAangegevenAsync(Adm, tijdvak);
+        await _dienst.MarkeerAangegevenAsync(Adm, tijdvak); // opnieuw markeren vervangt
+        Assert.Equal(tijdvak, Assert.Single((await _dienst.LaadAsync(Adm)).AangegevenTijdvakken).Tijdvak);
+
+        await _dienst.HeropenAangifteAsync(Adm, tijdvak);
+        Assert.Empty((await _dienst.LaadAsync(Adm)).AangegevenTijdvakken);
+
+        var administratie = await _sessie.Administraties.HaalAsync();
+        administratie.WijzigBtwtijdvaksoort(Domain.Financien.Btw.Btwtijdvaksoort.Maand);
+        await _sessie.Administraties.BewaarAsync(administratie);
+        Assert.Equal(Domain.Financien.Btw.Btwtijdvaksoort.Maand, (await _sessie.Administraties.HaalAsync()).Btwtijdvaksoort);
+    }
+
     [Fact]
     public async Task Jaarafsluiting_en_heropenen_worden_opgeslagen()
     {

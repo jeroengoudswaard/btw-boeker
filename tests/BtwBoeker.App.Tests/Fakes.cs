@@ -335,6 +335,7 @@ internal sealed class InMemoryBoekhoudingOpslag : BtwBoeker.Application.Boekhoud
             Relaties = [.. _gegevens.Values.SelectMany(l => l).OfType<Domain.Financien.Relaties.Relatie>().OrderBy(r => r.Naam, StringComparer.CurrentCulture)],
             Bijlagen = [.. lijst.OfType<Domain.Financien.Bijlagen.Bijlage>().OrderBy(b => b.ToegevoegdUtc)],
             Jaarrekeningindelingen = [.. lijst.OfType<Domain.Financien.Boekhouding.Jaarrekeningindeling>()],
+            AangegevenTijdvakken = [.. lijst.OfType<Domain.Financien.Btw.AangegevenTijdvak>().OrderBy(a => a.Van)],
         };
     }
 }

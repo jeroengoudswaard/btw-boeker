@@ -49,11 +49,30 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         SluitBoekjaarCommand = new AsyncRelayCommand<JaarRegel>(SluitBoekjaarAsync, j => !IsBezig && j?.KanAfsluiten == true);
         HeropenBoekjaarCommand = new AsyncRelayCommand<JaarRegel>(HeropenBoekjaarAsync, j => !IsBezig && j?.KanHeropenen == true);
         Jaar = Vandaag.Year;
+        Btw = new BtwAangifteViewModel(administratie, () => Vandaag, actie => VoerUitAsync(async () =>
+        {
+            await actie(_dienst);
+            await LaadAsync(Editor?.Id);
+        }, null), (onderdeel, jaar) =>
+        {
+            Jaar = Boekjaren.Contains(jaar) ? jaar : Jaar;
+            Subtab = onderdeel;
+        });
+        Btw.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(BtwAangifteViewModel.Tabel))
+            {
+                OnPropertyChanged(nameof(Afdruktabel));
+            }
+        };
         Woorden.PropertyChanged += WoordenGewijzigd;
     }
 
     /// <summary>De woorden van de gekozen weergave; alleen visueel.</summary>
     public Woordenboek Woorden => _hulpmiddelen.Woorden;
+
+    /// <summary>De pagina <i>Btw-aangifte</i> (besluit 51).</summary>
+    public BtwAangifteViewModel Btw { get; }
 
     /// <summary>De administratie van de app (besluit 26: er is er één).</summary>
     public AdministratieViewModel Administratie { get; }
@@ -112,7 +131,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
     public bool HeeftMeerdereBoekjaren => Boekjaren.Count > 1;
 
     /// <summary>Afdrukken en exporteren alleen waar er iets af te drukken is.</summary>
-    public bool HeeftUitvoer => Subtab is BoekhoudingSubtab.Rapporten or BoekhoudingSubtab.Grootboekkaart;
+    public bool HeeftUitvoer => Subtab is BoekhoudingSubtab.Btw or BoekhoudingSubtab.Rapporten or BoekhoudingSubtab.Grootboekkaart;
 
     /// <summary>Het aantal posten zonder bon in het gekozen jaar; 0 = het filter is niet zichtbaar.</summary>
     public int AantalZonderBon => _allePosten.Count(p => p.DatumWaarde.Year == Jaar && _zonderBon.Contains(p.Id));
@@ -127,9 +146,10 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
     public IReadOnlyList<RekeningRol> Rollen { get; } = Enum.GetValues<RekeningRol>();
 
     public IReadOnlyList<Rapportkeuze> Rapportkeuzes =>
-        [new(Rapportsoort.Saldibalans, Woorden["Saldibalans"]), new(Rapportsoort.Balans, Woorden["Balans"]), new(Rapportsoort.WinstEnVerlies, Woorden["WinstEnVerlies"]),
+        [new(Rapportsoort.WinstEnVerlies, Woorden["WinstEnVerlies"]), new(Rapportsoort.Balans, Woorden["Balans"]),
             new(Rapportsoort.JaarrekeningBalans, Woorden["Rapport.JaarrekeningBalans"]),
-            new(Rapportsoort.JaarrekeningBatenLasten, Woorden["Rapport.JaarrekeningBatenLasten"])];
+            new(Rapportsoort.JaarrekeningBatenLasten, Woorden["Rapport.JaarrekeningBatenLasten"]),
+            new(Rapportsoort.Saldibalans, Woorden["Saldibalans"])];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsLeeg))]
@@ -175,7 +195,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsJaarrekening))]
-    public partial Rapportsoort Rapportsoort { get; set; }
+    public partial Rapportsoort Rapportsoort { get; set; } = Rapportsoort.WinstEnVerlies;
 
     /// <summary>De jaarrekening volgens de eigen indeling: dan zijn <i>Rekeningen tonen</i> en <i>Indeling bewerken</i> zichtbaar.</summary>
     public bool IsJaarrekening => Rapportsoort is Rapportsoort.JaarrekeningBalans or Rapportsoort.JaarrekeningBatenLasten;
@@ -238,18 +258,19 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
     public partial bool IsBezig { get; private set; }
 
     public string Aantaltekst => string.Create(CultureInfo.CurrentCulture,
-        $"{Posten.Count} {(Posten.Count == 1 ? "post" : "posten")} · {Posten.Count(p => p.IsConcept)} concept");
+        $"{Posten.Count} {(Posten.Count == 1 ? "boeking" : "boekingen")} · {Posten.Count(p => p.IsConcept)} concept");
 
     public override bool HeeftOnopgeslagenWijzigingen =>
-        Editor?.IsGewijzigd == true || Rekeningen.Any(r => r.IsGewijzigd) || Boekingsregels.Any(r => r.IsGewijzigd) || RelatiesGewijzigd;
+        Editor?.IsGewijzigd == true || EenvoudigeBoeking?.IsGewijzigd == true || Rekeningen.Any(r => r.IsGewijzigd) || Boekingsregels.Any(r => r.IsGewijzigd) || RelatiesGewijzigd;
 
     /// <summary>Een halve boekingsregel blokkeert de rest niet; hij blijft staan tot hij klopt.</summary>
     private bool HeeftBewaarbareWijzigingen =>
-        Editor?.IsGewijzigd == true || Rekeningen.Any(r => r.IsGewijzigd) || Boekingsregels.Any(r => r.IsGewijzigd && r.Fout is null) || RelatiesGewijzigd;
+        Editor?.IsGewijzigd == true || EenvoudigeBoeking?.IsGewijzigd == true || Rekeningen.Any(r => r.IsGewijzigd) || Boekingsregels.Any(r => r.IsGewijzigd && r.Fout is null) || RelatiesGewijzigd;
 
     public override bool KanOpslaan =>
         HeeftBewaarbareWijzigingen && !IsBezig
         && (Editor is not { IsGewijzigd: true } || Editor.Fouten.Count == 0)
+        && EenvoudigeBoeking is not { IsGewijzigd: true, KanBewaren: false }
         && Rekeningen.Where(r => r.IsGewijzigd).All(r => r.Fout is null)
         && RelatiesGeldig;
 
@@ -257,6 +278,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
     public RapportTabel? Afdruktabel => Subtab switch
     {
         BoekhoudingSubtab.Grootboekkaart when KaartTabel is not null => KaartTabel,
+        BoekhoudingSubtab.Btw => Btw.Tabel,
         _ => Rapport,
     };
 
@@ -292,6 +314,11 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             if (Editor is { IsGewijzigd: true } editor)
             {
                 selectie = await _dienst.BewaarConceptAsync(Soort, editor.Invoer);
+            }
+
+            if (EenvoudigeBoeking is { IsGewijzigd: true })
+            {
+                await BewaarBoekingZonderMeldingAsync();
             }
 
             Foutmelding = null;
@@ -397,6 +424,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         LaadBank();
         LaadRelaties();
         LaadBijlagen();
+        Btw.Laad(_stand);
     }
 
     private void PasPostfilterToe(Guid? selectie)
@@ -408,7 +436,8 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             .Where(p => zoek.Length == 0
                 || p.Nummer.Contains(zoek, StringComparison.CurrentCultureIgnoreCase)
                 || p.Omschrijving.Contains(zoek, StringComparison.CurrentCultureIgnoreCase))
-            .OrderBy(p => p.IsGeboekt ? 0 : 1).ThenBy(p => p.DatumWaarde).ThenBy(p => p.Nummer, StringComparer.Ordinal);
+            // Besluit 55: wat nog moet worden nagekeken bovenaan, daarna het nieuwste eerst.
+            .OrderBy(p => p.IsGeboekt ? 1 : 0).ThenByDescending(p => p.DatumWaarde).ThenByDescending(p => p.Nummer, StringComparer.Ordinal);
         _selectieWordtGezet = true;
         try
         {
@@ -615,7 +644,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
 
         var datum = Vandaag.Year == post.DatumWaarde.Year ? Vandaag : post.DatumWaarde;
         if (!_dialogen.Bevestig("Tegenboeken",
-                $"Wilt u post {post.Nummer} tegenboeken op {Weergave.Datum(datum)}? Er wordt een geboekte post met omgekeerde bedragen gemaakt."))
+                $"Wilt u {post.Nummer} tegenboeken op {Weergave.Datum(datum)}? De app maakt een boeking met omgekeerde bedragen."))
         {
             return;
         }
@@ -644,8 +673,8 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
     }
 
     private bool BevestigVerwerpen() =>
-        Editor is not { IsGewijzigd: true }
-        || _dialogen.Bevestig("Post wijzigen", "De huidige post is niet opgeslagen. Wilt u de wijzigingen verwerpen?");
+        (Editor is not { IsGewijzigd: true } && EenvoudigeBoeking is not { IsGewijzigd: true })
+        || _dialogen.Bevestig("Boeking wijzigen", "De boeking die u aan het invullen bent, is niet opgeslagen. Wilt u de wijzigingen verwerpen?");
 
     private void ToonEditor(Journaalpost? post, bool nieuw)
     {
@@ -656,6 +685,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             return;
         }
 
+        EenvoudigeBoeking = null; // één boeking tegelijk
         var actieveRekeningen = _stand.Rekeningen.OrderBy(r => r.Nummer).ToList();
         // Posten in een bankdagboek ontstaan alleen uit het afschrift (subtabblad Bank).
         var dagboeken = _stand.Dagboeken
@@ -841,7 +871,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         JaarrekeningMelding = null;
         var concepten = _stand?.Posten.Count(p => !p.IsGeboekt && p.Datum.Year == Jaar) ?? 0;
         Conceptmelding = concepten == 0 ? null
-            : $"⚠ {concepten} {(concepten == 1 ? "conceptpost telt" : "conceptposten tellen")} niet mee. Boek ze in het Journaal om ze in de rapporten te zien.";
+            : $"⚠ {concepten} {(concepten == 1 ? "concept telt" : "concepten tellen")} hier nog niet mee.";
         Rapport = _stand is null || !IsIngericht ? null : Rapportsoort switch
         {
             Rapportsoort.JaarrekeningBalans => Jaarrekeningtabel(_stand, JaarrekeningRapport.Balans),

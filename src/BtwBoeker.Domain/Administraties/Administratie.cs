@@ -24,6 +24,12 @@ public sealed class Administratie
     /// <summary>Vanaf dit bedrag (in centen) toont het filter <i>Zonder bon</i> een boeking zonder bijlage.</summary>
     public long ZonderBonDrempel { get; private set; } = StandaardZonderBonDrempel;
 
+    /// <summary>Besluit 51: aangifte per kwartaal (standaard) of per maand, zoals de Belastingdienst heeft bepaald.</summary>
+    public Financien.Btw.Btwtijdvaksoort Btwtijdvaksoort { get; private set; } = Financien.Btw.Btwtijdvaksoort.Kwartaal;
+
+    public void WijzigBtwtijdvaksoort(Financien.Btw.Btwtijdvaksoort soort) =>
+        Btwtijdvaksoort = Enum.IsDefined(soort) ? soort : throw new ArgumentOutOfRangeException(nameof(soort), soort, "Kies een maand of een kwartaal.");
+
     public void WijzigNaam(string naam) => Naam = ValideerNaam(naam);
 
     public void WijzigZonderBonDrempel(long centen) =>

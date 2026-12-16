@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:g="clr-namespace:BtwBoeker.App.Views.Gedeeld"
         xmlns:tg="clr-namespace:BtwBoeker.App.Views.Toegankelijkheid"
+             xmlns:b="clr-namespace:BtwBoeker.App.Views.Boekhouding"
              xmlns:v="clr-namespace:BtwBoeker.App.Views"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -18,7 +19,7 @@
         <DataTemplate x:Key="Jaarkeuze" DataType="{x:Type vm:BoekhoudingViewModel}">
             <StackPanel Orientation="Horizontal" Margin="16,0,0,0" Visibility="{Binding IsJaarkeuzeZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}">
                 <Label Content="_Jaar" Target="{Binding ElementName=Jaarkeuze}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                <ComboBox x:Name="Jaarkeuze" ItemsSource="{Binding Boekjaren}" SelectedItem="{Binding Jaar}" Width="100" VerticalAlignment="Center"
+                <ComboBox x:Name="Jaarkeuze" ToolTip="Het boekjaar dat u bekijkt; nieuwe boekingen komen in het jaar van hun datum" ItemsSource="{Binding Boekjaren}" SelectedItem="{Binding Jaar}" Width="100" VerticalAlignment="Center"
                           AutomationProperties.AutomationId="Boekjaarkeuze" />
             </StackPanel>
         </DataTemplate>
@@ -51,7 +52,7 @@
     </UserControl.Resources>
     <UserControl.InputBindings>
         <KeyBinding Key="F5" Command="{Binding VernieuwCommand}" />
-        <KeyBinding Gesture="Ctrl+N" Command="{Binding NieuwePostCommand}" />
+        <KeyBinding Gesture="Ctrl+N" Command="{Binding NieuweBoekingCommand}" />
         <KeyBinding Gesture="Ctrl+B" Command="{Binding ConceptenBoekenCommand}" />
         <KeyBinding Key="Escape" Command="{Binding SluitDetailCommand}" />
     </UserControl.InputBindings>
@@ -88,7 +89,7 @@
                     <Button Content="Sjabloon_bestand…" Command="{Binding SjabloonInlezenCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}"
                             Margin="0,0,8,8" ToolTip="Een rekeningschema-sjabloon (.btwsjabloon), bijvoorbeeld geëxporteerd uit een andere administratie"
                             AutomationProperties.AutomationId="SjabloonInlezen" />
-                    <Button Content="_Leeg beginnen" Command="{Binding LeegBeginnenCommand}" Margin="0,0,8,8" AutomationProperties.AutomationId="LeegBeginnen" />
+                    <Button Content="_Leeg beginnen" Command="{Binding LeegBeginnenCommand}" Margin="0,0,8,8" ToolTip="Begint zonder rekeningen; u maakt ze zelf bij Rekeningschema" AutomationProperties.AutomationId="LeegBeginnen" />
                 </WrapPanel>
             </StackPanel>
         </tg:Groepskader>
@@ -98,12 +99,15 @@
             <TabControl Style="{StaticResource Onderdeelpaneel}" SelectedIndex="{Binding Subtab, Converter={StaticResource EnumNaarIndex}}" AutomationProperties.AutomationId="BoekhoudingSubtabbladen">
                 <!-- ===== Journaal ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Journaal}" ToolTip="{DynamicResource U.Journaal}" AutomationProperties.AutomationId="SubtabJournaal">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Jaarkeuze}" Focusable="False" IsTabStop="False" />
                             <WrapPanel>
-                                <Button Content="{DynamicResource T.Knop.NieuwePost}" Command="{Binding NieuwePostCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,8,0" ToolTip="Ctrl+N"
-                                        AutomationProperties.AutomationId="NieuwePost" />
+                                <Button Content="{DynamicResource T.Knop.NieuwePost}" Command="{Binding NieuweBoekingCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,8,0"
+                                        ToolTip="Een uitgave of inkomst invoeren die niet van de bank komt, of nog betaald moet worden (Ctrl+N)" AutomationProperties.AutomationId="NieuwePost" />
+                                <Button Content="{Binding ConceptenBoekenTekst}" Command="{Binding ConceptenBoekenCommand}" Margin="0,0,8,0" VerticalAlignment="Center" ContentTemplate="{StaticResource Toegangstekst}"
+                                        ToolTip="Alles wat nog een concept is definitief maken; pas dan telt het mee (Ctrl+B)" AutomationProperties.AutomationId="JournaalAllesBoeken"
+                                        Visibility="{Binding AantalConceptAlleRekeningen, Converter={StaticResource GroterDanNulNaarZichtbaar}}" />
                                 <Grid VerticalAlignment="Center">
                                     <TextBox x:Name="Zoekveld" Width="240" Text="{Binding Zoektekst, UpdateSourceTrigger=PropertyChanged}"
                                              ToolTip="Zoeken op nummer of omschrijving (Ctrl+F)" AutomationProperties.Name="Zoeken op nummer of omschrijving" />
@@ -132,17 +136,50 @@
                             </WrapPanel>
                         </DockPanel>
 
-                        <!-- Het detail schuift rechts in bij een gekozen post of Nieuwe post (besluit 38). -->
+                        <!-- Besluit 52: een nieuwe boeking in gewone woorden; debet en credit zelf invullen kan ook. -->
+                        <g:Detailpaneel DockPanel.Dock="Right" DataContext="{Binding EenvoudigeBoeking}" d:DataContext="{d:DesignInstance Type=vm:EenvoudigeBoekingViewModel}" Header="{Binding Titel}"
+                                        SluitOpdracht="{Binding DataContext.SluitDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Visibility="{Binding Converter={StaticResource NietNullNaarZichtbaar}}" AutomationProperties.Name="Nieuwe boeking" AutomationProperties.AutomationId="EenvoudigeBoeking">
+                            <b:EenvoudigeBoekingView BewaarOpdracht="{Binding DataContext.BewaarBoekingCommand, RelativeSource={RelativeSource AncestorType=b:BoekhoudingView}}"
+                                                     ZelfOpdracht="{Binding DataContext.NieuwePostCommand, RelativeSource={RelativeSource AncestorType=b:BoekhoudingView}}" />
+                        </g:Detailpaneel>
+
+                        <!-- Het detail schuift rechts in bij een gekozen post (besluit 38). -->
                         <g:Detailpaneel DockPanel.Dock="Right" DataContext="{Binding Editor}" d:DataContext="{d:DesignInstance Type=vm:PostEditor}"
                                         SluitOpdracht="{Binding DataContext.SluitDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                        Visibility="{Binding Converter={StaticResource NietNullNaarZichtbaar}}" AutomationProperties.Name="Journaalpost" AutomationProperties.AutomationId="PostEditor">
-                            <g:Detailpaneel.Header>
-                                <TextBlock>
-                                    <Run Text="{Binding Nummer, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding Statustekst, Mode=OneWay}" />
-                                </TextBlock>
-                            </g:Detailpaneel.Header>
+                                        Visibility="{Binding Converter={StaticResource NietNullNaarZichtbaar}}" Header="{Binding Koptekst}" AutomationProperties.Name="Boeking" AutomationProperties.AutomationId="PostEditor">
                             <DockPanel>
-                                <Grid DockPanel.Dock="Top" IsEnabled="{Binding IsBewerkbaar}" Margin="0,0,0,12">
+                                <!-- De knoppen staan vast onderaan, zodat ze ook in een klein venster in beeld zijn; de rest schuift. -->
+                                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                                    <TextBlock Text="{Binding Boekmelding}" Style="{StaticResource Toelichting}" TextWrapping="Wrap" AutomationProperties.AutomationId="PostBoekmelding"
+                                               Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
+                                    <!-- Besluit 50: zonder btw-rekening één knop naar wat eerst moet (besluit 40). -->
+                                    <Button Content="Naar het rekeningschema" Style="{StaticResource Linkknop}" HorizontalAlignment="Left"
+                                            Command="{Binding DataContext.NaarRekeningschemaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                            Visibility="{Binding OntbrekendeBtwrekening, Converter={StaticResource NietNullNaarZichtbaar}}"
+                                            ToolTip="Maak daar een rekening voor de btw en kom terug" AutomationProperties.AutomationId="PostNaarRekeningschema" />
+                                    <!-- Acties volgens de status: concept → Verwijderen en Boeken; geboekt → Tegenboeken. -->
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,8,0,0">
+                                        <Button Content="{DynamicResource T.Knop.ConceptVerwijderen}"
+                                                Command="{Binding DataContext.VerwijderConceptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                ToolTip="Gooit dit concept weg. Een geboekte boeking kan niet weg, alleen worden teruggedraaid met een tegenboeking." AutomationProperties.AutomationId="ConceptVerwijderen"
+                                                Visibility="{Binding KanVerwijderen, Converter={StaticResource BoolNaarZichtbaar}}" />
+                                        <Button Content="{DynamicResource T.Knop.Tegenboeken}"
+                                                Command="{Binding DataContext.TegenboekenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                ToolTip="{DynamicResource T.Tip.Tegenboeken}" AutomationProperties.AutomationId="Tegenboeken"
+                                                Visibility="{Binding IsAlleenLezen, Converter={StaticResource BoolNaarZichtbaar}}" />
+                                        <Button Content="Opslaan" MinWidth="96" Margin="8,0,0,0" Command="{Binding DataContext.OpslaanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                Visibility="{Binding DataContext.HeeftOnopgeslagenWijzigingenMetDetail, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolNaarZichtbaar}}"
+                                                ToolTip="Opslaan (Ctrl+S)" AutomationProperties.AutomationId="DetailOpslaan" />
+                                        <Button Content="{DynamicResource T.Knop.Boeken}" MinWidth="96" Margin="8,0,0,0" ContentTemplate="{StaticResource Toegangstekst}"
+                                                Command="{Binding DataContext.BoekenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                ToolTip="Definitief maken: de boeking telt dan mee en is niet meer te wijzigen (Ctrl+Enter)" AutomationProperties.AutomationId="PostBoeken"
+                                                Visibility="{Binding KanBoeken, Converter={StaticResource BoolNaarZichtbaar}}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
+                                <StackPanel>
+                                <Grid IsEnabled="{Binding IsBewerkbaar}" Margin="0,0,0,12">
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="Auto" />
                                         <ColumnDefinition Width="12" />
@@ -155,29 +192,96 @@
                                         <RowDefinition Height="Auto" />
                                     </Grid.RowDefinitions>
                                     <Label Content="{DynamicResource T.Label.Dagboek}" Target="{Binding ElementName=Dagboekkeuze}" Padding="0,0,0,4" />
-                                    <ComboBox x:Name="Dagboekkeuze" Grid.Row="1" ItemsSource="{Binding Dagboeken}" SelectedItem="{Binding GekozenDagboek}" DisplayMemberPath="Naam"
+                                    <ComboBox x:Name="Dagboekkeuze" ToolTip="Het boek waar deze boeking in komt. Bank en Kas zijn voor geld dat er echt af of bij ging, Memoriaal voor al het andere." Grid.Row="1" ItemsSource="{Binding Dagboeken}" SelectedItem="{Binding GekozenDagboek}" DisplayMemberPath="Naam"
                                               MinWidth="140" AutomationProperties.AutomationId="PostDagboek" />
                                     <Label Grid.Column="2" Content="_Datum" Target="{Binding ElementName=Postdatum}" Padding="0,0,0,4" />
-                                    <DatePicker x:Name="Postdatum" Grid.Column="2" Grid.Row="1" SelectedDate="{Binding Datum}" HorizontalAlignment="Left" Width="140"
+                                    <DatePicker x:Name="Postdatum" ToolTip="De datum van de bon of nota. Die bepaalt in welk boekjaar en in welke aangifte de boeking valt." Grid.Column="2" Grid.Row="1" SelectedDate="{Binding Datum}" HorizontalAlignment="Left" Width="140"
                                                 AutomationProperties.AutomationId="PostDatum" />
                                     <Label Grid.Row="2" Grid.ColumnSpan="3" Content="_Omschrijving" Target="{Binding ElementName=Postomschrijving}" Padding="0,12,0,4" />
-                                    <TextBox x:Name="Postomschrijving" Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding Omschrijving, UpdateSourceTrigger=PropertyChanged}"
+                                    <TextBox x:Name="Postomschrijving" ToolTip="Zodat u het later terugvindt, bijvoorbeeld Energie november" Grid.Row="3" Grid.ColumnSpan="3" Text="{Binding Omschrijving, UpdateSourceTrigger=PropertyChanged}"
                                              MaxLength="200" AutomationProperties.AutomationId="PostOmschrijving" />
                                 </Grid>
-
-                                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
-                                    <TextBlock>
+                                <!-- Een geboekte post is alleen tekst: rekening en bedrag, zonder invulvelden en prullenbakjes. -->
+                                <ItemsControl ItemsSource="{Binding Regels}" Focusable="False" AutomationProperties.Name="Boekingsregels"
+                                              AutomationProperties.AutomationId="PostRegelsAlleenLezen"
+                                              Visibility="{Binding IsAlleenLezen, Converter={StaticResource BoolNaarZichtbaar}}">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
+                                            <Grid Margin="0,4">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="96" />
+                                                    <ColumnDefinition Width="96" />
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel>
+                                                    <TextBlock Text="{Binding GekozenRekening}" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{Binding Omschrijving}" Style="{StaticResource Toelichting}" TextTrimming="CharacterEllipsis"
+                                                               Visibility="{Binding Omschrijving, Converter={StaticResource NietNullNaarZichtbaar}}" />
+                                                    <TextBlock Text="{Binding Onderregel}" Style="{StaticResource Toelichting}" TextWrapping="Wrap"
+                                                               Visibility="{Binding Onderregel, Converter={StaticResource NietNullNaarZichtbaar}}" />
+                                                </StackPanel>
+                                                <TextBlock Grid.Column="1" Text="{Binding Debettekst}" TextAlignment="Right" />
+                                                <TextBlock Grid.Column="2" Text="{Binding Credittekst}" TextAlignment="Right" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <!-- Elke regel een eigen kaartje: rekening en omschrijving boven, bedrag en btw eronder. Zo past alles in de breedte van het detail. -->
+                                <ItemsControl ItemsSource="{Binding Regels}" Focusable="False" Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}"
+                                              AutomationProperties.Name="Regels van de boeking" AutomationProperties.AutomationId="PostRegels">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
+                                            <Border BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,8">
+                                                <StackPanel>
+                                                    <DockPanel Margin="0,0,0,8">
+                                                        <Button DockPanel.Dock="Right" FontFamily="{StaticResource Pictogrammen}" Content="&#xE74D;" Padding="8,4" Margin="8,0,0,0" ToolTip="Regel verwijderen"
+                                                                AutomationProperties.Name="Regel verwijderen"
+                                                                Command="{Binding DataContext.VerwijderRegelCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                                        <ComboBox ItemsSource="{Binding Rekeningen}" SelectedItem="{Binding GekozenRekening, UpdateSourceTrigger=PropertyChanged}"
+                                                                  IsTextSearchEnabled="True" AutomationProperties.Name="Rekening" ToolTip="Waar dit deel van het geld bij hoort" />
+                                                    </DockPanel>
+                                                    <UniformGrid Columns="3" Margin="-4,0">
+                                                        <StackPanel Margin="4,0">
+                                                            <TextBlock Text="{DynamicResource T.Debet}" FontSize="12" Style="{StaticResource Toelichting}" ToolTip="Wat u krijgt: kosten, spullen, geld op de bank" />
+                                                            <TextBox Text="{Binding Debettekst, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Debet" ToolTip="Wat u krijgt: kosten, spullen, geld op de bank" />
+                                                        </StackPanel>
+                                                        <StackPanel Margin="4,0">
+                                                            <TextBlock Text="{DynamicResource T.Credit}" FontSize="12" Style="{StaticResource Toelichting}" ToolTip="Waar het vandaan komt: de bank, een opbrengst, een schuld" />
+                                                            <TextBox Text="{Binding Credittekst, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Credit" ToolTip="Waar het vandaan komt: de bank, een opbrengst, een schuld" />
+                                                        </StackPanel>
+                                                        <StackPanel Margin="4,0">
+                                                            <TextBlock Text="Btw" FontSize="12" Style="{StaticResource Toelichting}" />
+                                                            <ComboBox ItemsSource="{Binding Btwkeuzes}" SelectedItem="{Binding GekozenBtw, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Btw"
+                                                                      ToolTip="Het tarief, en of het bedrag inclusief of exclusief btw is. De btw-regel maakt de app zelf." />
+                                                        </StackPanel>
+                                                    </UniformGrid>
+                                            <StackPanel Margin="0,4,0,0" Visibility="{Binding Onderregel, Converter={StaticResource NietNullNaarZichtbaar}}">
+                                                <WrapPanel>
+                                                    <TextBlock Text="{Binding Onderregel}" Style="{StaticResource Toelichting}" VerticalAlignment="Center" />
+                                                    <Button Content="btw aanpassen…" Style="{StaticResource Linkknop}" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                            Command="{Binding BtwAanpassenCommand}" ToolTip="Het btw-bedrag van de nota overnemen"
+                                                            Visibility="{Binding IsBtwAanpassen, Converter={StaticResource OnwaarNaarZichtbaar}}" />
+                                                    <TextBox Text="{Binding Btwtekst, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="8,0,0,0" TextAlignment="Right"
+                                                             ToolTip="Wijkt de btw op de bon een cent af, neem dan het bedrag van de bon over" AutomationProperties.Name="Btw-bedrag"
+                                                             Visibility="{Binding IsBtwAanpassen, Converter={StaticResource BoolNaarZichtbaar}}" />
+                                                </WrapPanel>
+                                                <TextBlock Text="{Binding Btwwaarschuwing}" Margin="0,4,0,0" TextWrapping="Wrap"
+                                                           Visibility="{Binding Btwwaarschuwing, Converter={StaticResource NietNullNaarZichtbaar}}" />
+                                            </StackPanel>
+                                                    <TextBox Text="{Binding Omschrijving, UpdateSourceTrigger=PropertyChanged}" Margin="0,8,0,0" AutomationProperties.Name="Omschrijving van de regel"
+                                                             ToolTip="Een eigen omschrijving voor deze regel; mag leeg blijven" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                                <Button Content="_Regel toevoegen" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding NieuweRegelCommand}"
+                                        Style="{StaticResource Linkknop}" ToolTip="Nog een regel. De boeking klopt als debet en credit samen even groot zijn." AutomationProperties.AutomationId="RegelToevoegen"
+                                        Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
+                                    <TextBlock Margin="0,12,0,0">
                                         <Run Text="Debet " /><Run Text="{Binding TotaalDebettekst, Mode=OneWay}" FontWeight="SemiBold" />
                                         <Run Text="   ·   credit " /><Run Text="{Binding TotaalCredittekst, Mode=OneWay}" FontWeight="SemiBold" />
                                     </TextBlock>
-                                    <TextBlock Text="{Binding Boekmelding}" Style="{StaticResource Foutmelding}" Margin="0,4,0,0" AutomationProperties.AutomationId="PostBoekmelding"
-                                               Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
-                                    <!-- Besluit 50: zonder btw-rekening één knop naar wat eerst moet (besluit 40). -->
-                                    <Button Content="Naar het rekeningschema" Style="{StaticResource Linkknop}" HorizontalAlignment="Left"
-                                            Command="{Binding DataContext.NaarRekeningschemaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            Visibility="{Binding OntbrekendeBtwrekening, Converter={StaticResource NietNullNaarZichtbaar}}"
-                                            AutomationProperties.AutomationId="PostNaarRekeningschema" />
-
                                     <!-- ===== Bijlagen: één knop, plus slepen ===== -->
                                     <tg:Groepspaneel Margin="0,16,0,0" AllowDrop="True" Background="Transparent" DragOver="Bijlagen_DragOver" Drop="Postbijlagen_Drop"
                                                      DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=UserControl}}"
@@ -210,135 +314,13 @@
                                                 Style="{StaticResource Linkknop}" ToolTip="PDF, JPG of PNG, maximaal 10 MB; of sleep bestanden hierheen" AutomationProperties.AutomationId="BijlageToevoegen" />
                                         <TextBlock Style="{StaticResource Toelichting}" Margin="0,4,0,0" Text="{Binding Bijlagenuitleg}" TextWrapping="Wrap" />
                                     </tg:Groepspaneel>
-
-                                    <!-- Acties volgens de status: concept → Verwijderen en Boeken; geboekt → Tegenboeken. -->
-                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
-                                        <Button Content="{DynamicResource T.Knop.ConceptVerwijderen}"
-                                                Command="{Binding DataContext.VerwijderConceptCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                AutomationProperties.AutomationId="ConceptVerwijderen"
-                                                Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
-                                        <Button Content="{DynamicResource T.Knop.Tegenboeken}"
-                                                Command="{Binding DataContext.TegenboekenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                ToolTip="{DynamicResource T.Tip.Tegenboeken}" AutomationProperties.AutomationId="Tegenboeken"
-                                                Visibility="{Binding IsAlleenLezen, Converter={StaticResource BoolNaarZichtbaar}}" />
-                                        <Button Content="Opslaan" MinWidth="96" Margin="8,0,0,0" Command="{Binding DataContext.OpslaanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                Visibility="{Binding DataContext.HeeftOnopgeslagenWijzigingenMetDetail, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolNaarZichtbaar}}"
-                                                ToolTip="Opslaan (Ctrl+S)" AutomationProperties.AutomationId="DetailOpslaan" />
-                                        <Button Content="{DynamicResource T.Knop.Boeken}" MinWidth="96" Margin="8,0,0,0" ContentTemplate="{StaticResource Toegangstekst}"
-                                                Command="{Binding DataContext.BoekenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                ToolTip="Ctrl+Enter" AutomationProperties.AutomationId="PostBoeken"
-                                                Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
-                                    </StackPanel>
                                 </StackPanel>
-
-                                <Button DockPanel.Dock="Bottom" Content="_Regel toevoegen" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding NieuweRegelCommand}"
-                                        Style="{StaticResource Linkknop}" AutomationProperties.AutomationId="RegelToevoegen"
-                                        Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
-
-                                <!-- Een geboekte post is alleen tekst: rekening en bedrag, zonder invulvelden en prullenbakjes. -->
-                                <ItemsControl DockPanel.Dock="Top" ItemsSource="{Binding Regels}" Focusable="False" AutomationProperties.Name="Boekingsregels"
-                                              AutomationProperties.AutomationId="PostRegelsAlleenLezen"
-                                              Visibility="{Binding IsAlleenLezen, Converter={StaticResource BoolNaarZichtbaar}}">
-                                    <ItemsControl.ItemTemplate>
-                                        <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                            <Grid Margin="0,4">
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="96" />
-                                                    <ColumnDefinition Width="96" />
-                                                </Grid.ColumnDefinitions>
-                                                <StackPanel>
-                                                    <TextBlock Text="{Binding GekozenRekening}" TextTrimming="CharacterEllipsis" />
-                                                    <TextBlock Text="{Binding Omschrijving}" Style="{StaticResource Toelichting}" TextTrimming="CharacterEllipsis"
-                                                               Visibility="{Binding Omschrijving, Converter={StaticResource NietNullNaarZichtbaar}}" />
-                                                    <TextBlock Text="{Binding Onderregel}" Style="{StaticResource Toelichting}" TextWrapping="Wrap"
-                                                               Visibility="{Binding Onderregel, Converter={StaticResource NietNullNaarZichtbaar}}" />
-                                                </StackPanel>
-                                                <TextBlock Grid.Column="1" Text="{Binding Debettekst}" TextAlignment="Right" />
-                                                <TextBlock Grid.Column="2" Text="{Binding Credittekst}" TextAlignment="Right" />
-                                            </Grid>
-                                        </DataTemplate>
-                                    </ItemsControl.ItemTemplate>
-                                </ItemsControl>
-
-                                <DataGrid ItemsSource="{Binding Regels}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"
-                                          CanUserSortColumns="False" HeadersVisibility="Column" RowDetailsVisibilityMode="Visible"
-                                          Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}"
-                                          AutomationProperties.Name="Boekingsregels" AutomationProperties.AutomationId="PostRegels">
-                                    <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="Rekening" Width="2*">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                                    <ComboBox ItemsSource="{Binding Rekeningen}"
-                                                              SelectedItem="{Binding GekozenRekening, UpdateSourceTrigger=PropertyChanged}"
-                                                              IsTextSearchEnabled="True" AutomationProperties.Name="Rekening" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="Omschrijving" Width="2*">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                                    <TextBox Text="{Binding Omschrijving, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Omschrijving van de regel" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="{DynamicResource T.Debet}" Width="*">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                                    <TextBox Text="{Binding Debettekst, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Debet" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="{DynamicResource T.Credit}" Width="*">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                                    <TextBox Text="{Binding Credittekst, UpdateSourceTrigger=PropertyChanged}" TextAlignment="Right" AutomationProperties.Name="Credit" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="Btw" Width="Auto">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                                    <ComboBox ItemsSource="{Binding Btwkeuzes}" SelectedItem="{Binding GekozenBtw, UpdateSourceTrigger=PropertyChanged}" MinWidth="120"
-                                                              AutomationProperties.Name="Btw" ToolTip="Het tarief, en of het bedrag inclusief of exclusief btw is" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Width="Auto">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                                    <Button FontFamily="{StaticResource Pictogrammen}" Content="&#xE74D;" Padding="8,4" ToolTip="Regel verwijderen"
-                                                            AutomationProperties.Name="Regel verwijderen"
-                                                            Command="{Binding DataContext.VerwijderRegelCommand, RelativeSource={RelativeSource AncestorType=DataGrid}}"
-                                                            CommandParameter="{Binding}" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                    </DataGrid.Columns>
-                                    <!-- Besluit 50: grondslag en btw klein onder de regel, met btw aanpassen… en een ⚠ bij een afwijking. -->
-                                    <DataGrid.RowDetailsTemplate>
-                                        <DataTemplate DataType="{x:Type vm:PostRegelEditor}">
-                                            <StackPanel Margin="8,0,8,4" Visibility="{Binding Onderregel, Converter={StaticResource NietNullNaarZichtbaar}}">
-                                                <StackPanel Orientation="Horizontal">
-                                                    <TextBlock Text="{Binding Onderregel}" Style="{StaticResource Toelichting}" VerticalAlignment="Center" />
-                                                    <Button Content="btw aanpassen…" Style="{StaticResource Linkknop}" Margin="8,0,0,0" VerticalAlignment="Center"
-                                                            Command="{Binding BtwAanpassenCommand}" ToolTip="Het btw-bedrag van de factuur overnemen"
-                                                            Visibility="{Binding IsBtwAanpassen, Converter={StaticResource OnwaarNaarZichtbaar}}" />
-                                                    <TextBox Text="{Binding Btwtekst, UpdateSourceTrigger=PropertyChanged}" Width="80" Margin="8,0,0,0" TextAlignment="Right"
-                                                             AutomationProperties.Name="Btw-bedrag"
-                                                             Visibility="{Binding IsBtwAanpassen, Converter={StaticResource BoolNaarZichtbaar}}" />
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding Btwwaarschuwing}" Margin="0,4,0,0" TextWrapping="Wrap"
-                                                           Visibility="{Binding Btwwaarschuwing, Converter={StaticResource NietNullNaarZichtbaar}}" />
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </DataGrid.RowDetailsTemplate>
-                                </DataGrid>
+                                </ScrollViewer>
                             </DockPanel>
                         </g:Detailpaneel>
 
                         <TextBlock DockPanel.Dock="Bottom" Text="{Binding Aantaltekst}" Style="{StaticResource Toelichting}" Margin="0,8,0,0" />
-                        <g:LeegScherm DockPanel.Dock="Top" Lijst="Posten" Titel="Geen boekingen in deze lijst" Tekst="Maak een post of lees een bankafschrift in. Controleer anders het jaar en de filters." Knoptekst="Nieuwe post" Opdracht="{Binding NieuwePostCommand}"
+                        <g:LeegScherm DockPanel.Dock="Top" Lijst="Posten" Titel="Geen boekingen in deze lijst" Tekst="Maak een boeking of lees een bankafschrift in. Controleer anders het jaar en de filters." Knoptekst="Nieuwe post" Opdracht="{Binding NieuwePostCommand}"
                                        Visibility="{Binding Posten.Count, Converter={StaticResource GelijkAanZichtbaar}, ConverterParameter=0}" />
                         <DataGrid ItemsSource="{Binding Posten}" SelectedItem="{Binding GeselecteerdePost}" AutoGenerateColumns="False" IsReadOnly="True"
                                   SelectionMode="Single" HeadersVisibility="Column" AutomationProperties.Name="Journaalposten"
@@ -360,7 +342,13 @@
                                 </DataGridTemplateColumn>
                                 <DataGridTextColumn Header="Datum" Binding="{Binding Datum}" Width="Auto" />
                                 <DataGridTextColumn Header="Omschrijving" Binding="{Binding Omschrijving}" Width="*" />
-                                <DataGridTextColumn Header="Bedrag" Binding="{Binding Bedrag}" Width="Auto" />
+                                <DataGridTextColumn Header="Bedrag" Binding="{Binding Bedrag}" Width="Auto">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Right" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="Auto" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -369,7 +357,7 @@
 
                 <!-- ===== Bank ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Bank}" ToolTip="{DynamicResource U.Bank}" AutomationProperties.AutomationId="SubtabBank">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Jaarkeuze}" Focusable="False" IsTabStop="False" />
                             <TextBlock DockPanel.Dock="Right" Text="{Binding Banksaldotekst}" VerticalAlignment="Center" Margin="16,0,0,0" AutomationProperties.AutomationId="Banksaldo"
@@ -378,7 +366,7 @@
                                 <!-- De keuze alleen bij meer dan één bankrekening. -->
                                 <Label Content="Bank_rekening" Target="{Binding ElementName=Bankkeuze}" VerticalAlignment="Center" Padding="0,0,8,0"
                                        Visibility="{Binding HeeftMeerdereBankrekeningen, Converter={StaticResource BoolNaarZichtbaar}}" />
-                                <ComboBox x:Name="Bankkeuze" ItemsSource="{Binding Bankrekeningen}" SelectedItem="{Binding GekozenBankrekening}"
+                                <ComboBox x:Name="Bankkeuze" ToolTip="Tussen haakjes staat hoeveel transacties er nog wachten" ItemsSource="{Binding Bankrekeningen}" SelectedItem="{Binding GekozenBankrekening}"
                                           Width="240" Margin="0,0,8,0" VerticalAlignment="Center" AutomationProperties.AutomationId="Bankrekeningkeuze"
                                           Visibility="{Binding HeeftMeerdereBankrekeningen, Converter={StaticResource BoolNaarZichtbaar}}">
                                     <ComboBox.ItemTemplate>
@@ -398,10 +386,11 @@
                                 <!-- De hoofdactie is boeken zodra er concepten zijn; regels toepassen gaat vanzelf (besluit 38). -->
                                 <Button Content="{Binding ConceptenBoekenTekst}" Command="{Binding ConceptenBoekenCommand}" Margin="0,0,8,0" VerticalAlignment="Center"
                                         Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}"
-                                        ToolTip="Ctrl+B" AutomationProperties.AutomationId="ConceptenBoeken"
-                                        Visibility="{Binding AantalConceptAlleRekeningen, Converter={StaticResource GroterDanNulNaarZichtbaar}}" />
-                                <Button Content="Bankafschrift _inlezen…" Command="{Binding BankInlezenCommand}" Margin="0,0,8,0" VerticalAlignment="Center"
-                                        ContentTemplate="{StaticResource Toegangstekst}" AutomationProperties.AutomationId="BankInlezen" />
+                                        ToolTip="Alles wat nog een concept is definitief maken; pas dan telt het mee (Ctrl+B)" AutomationProperties.AutomationId="ConceptenBoeken"
+                                        Visibility="{Binding IsBoekenBijBankZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
+                                <Button Content="Bankafschrift _inlezen…" Command="{Binding BankInlezenCommand}" Margin="0,0,8,4" VerticalAlignment="Center"
+                                        ContentTemplate="{StaticResource Toegangstekst}" ToolTip="Het bestand dat u bij uw bank heeft gedownload (CAMT.053). Al ingelezen transacties slaat de app over, dus dubbel inlezen kan geen kwaad."
+                                        AutomationProperties.AutomationId="BankInlezen" />
                                 <ComboBox ItemsSource="{Binding Bankfilters}" SelectedValuePath="Filter" DisplayMemberPath="Naam"
                                           SelectedValue="{Binding Bankfilter}" Width="150" VerticalAlignment="Center"
                                           AutomationProperties.Name="Tonen" AutomationProperties.AutomationId="Bankfilter" />
@@ -419,7 +408,24 @@
                                     <Run Text="{Binding GeselecteerdeMutatie.Datum, Mode=OneWay}" /><Run Text="  ·  " /><Run Text="{Binding GeselecteerdeMutatie.Bedragtekst, Mode=OneWay}" />
                                 </TextBlock>
                             </g:Detailpaneel.Header>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <DockPanel>
+                                <!-- Vast onderaan: zo staat de volgende handeling altijd in beeld. -->
+                                <StackPanel DockPanel.Dock="Bottom" Margin="0,8,0,0" Visibility="{Binding GeselecteerdeMutatie.IsTeVerwerken, Converter={StaticResource BoolNaarZichtbaar}}">
+                                        <TextBlock Style="{StaticResource Toelichting}" Margin="0,0,0,8" TextWrapping="Wrap" Text="{Binding ToewijsHint}"
+                                                   Visibility="{Binding ToewijsHint, Converter={StaticResource NietNullNaarZichtbaar}}" AutomationProperties.AutomationId="ToewijzenHint" />
+                                        <DockPanel>
+                                            <Button DockPanel.Dock="Right" Content="{DynamicResource T.Knop.Toewijzen}" MinWidth="96" Command="{Binding ToewijzenCommand}" ContentTemplate="{StaticResource Toegangstekst}"
+                                                    Visibility="{Binding IsToewijzenZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}"
+                                                    ToolTip="{DynamicResource T.Tip.Toewijzen}" AutomationProperties.AutomationId="Toewijzen" />
+                                            <WrapPanel>
+                                            <Button Content="Dit is p_rivé" ContentTemplate="{StaticResource Toegangstekst}" Command="{Binding PriveCommand}" Style="{StaticResource Linkknop}" Margin="0,0,16,0" VerticalAlignment="Center"
+                                                    ToolTip="Heeft dit niets met het huisje te maken? Dan telt het nergens mee, maar klopt uw banksaldo wel" AutomationProperties.AutomationId="BankPrive" />
+                                            <Button Content="Regel _maken…" ContentTemplate="{StaticResource Toegangstekst}" Command="{Binding RegelMakenCommand}" Style="{StaticResource Linkknop}" VerticalAlignment="Center"
+                                                    ToolTip="Komt dit elke maand terug? Met een regel gaat het voortaan vanzelf" AutomationProperties.AutomationId="RegelMaken" />
+                                            </WrapPanel>
+                                        </DockPanel>
+                                </StackPanel>
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
                                 <StackPanel>
                                     <Grid Margin="0,0,0,12">
                                         <Grid.ColumnDefinitions>
@@ -440,44 +446,45 @@
                                             </Style>
                                         </Grid.Resources>
                                         <TextBlock Text="Tegenpartij" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Column="1" Text="{Binding GeselecteerdeMutatie.Tegenpartij}" />
-                                        <TextBlock Grid.Row="1" Text="Rekening" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Row="1" Grid.Column="1" Text="{Binding GeselecteerdeMutatie.Tegenrekening}" FontFamily="Consolas" />
+                                        <TextBlock Grid.Column="1" Text="{Binding GeselecteerdeMutatie.Tegenpartij}" ToolTip="{Binding GeselecteerdeMutatie.Tegenrekening}" />
                                         <TextBlock Grid.Row="2" Text="Omschrijving" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding GeselecteerdeMutatie.Omschrijving}" />
-                                        <TextBlock Grid.Row="3" Text="Soort" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Row="3" Grid.Column="1" Text="{Binding GeselecteerdeMutatie.Soort}" ToolTip="{Binding GeselecteerdeMutatie.Code}" />
-                                        <TextBlock Grid.Row="4" Text="Status" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
-                                        <TextBlock Grid.Row="4" Grid.Column="1">
+                                        <TextBlock Grid.Row="2" Grid.Column="1" Text="{Binding GeselecteerdeMutatie.Omschrijving}" ToolTip="{Binding GeselecteerdeMutatie.Soort}" />
+                                        <TextBlock Grid.Row="4" Text="Status" Visibility="{Binding GeselecteerdeMutatie.IsTeVerwerken, Converter={StaticResource OnwaarNaarZichtbaar}}" Foreground="{DynamicResource TextFillColorSecondaryBrush}" />
+                                        <TextBlock Grid.Row="4" Grid.Column="1" Visibility="{Binding GeselecteerdeMutatie.IsTeVerwerken, Converter={StaticResource OnwaarNaarZichtbaar}}">
                                             <Run Text="{Binding GeselecteerdeMutatie.Status, Mode=OneWay}" /><Run Text=" " /><Run Text="{Binding GeselecteerdeMutatie.Postnummer, Mode=OneWay}" />
                                         </TextBlock>
                                     </Grid>
+                                    <!-- Besluit 52: de betaling van een rekening die al is ingevoerd, is één klik. -->
+                                    <Border Style="{StaticResource Kaart}" Margin="0,0,0,12" Visibility="{Binding Betalingtekst, Converter={StaticResource NietNullNaarZichtbaar}}">
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Betalingtekst}" TextWrapping="Wrap" AutomationProperties.AutomationId="Betalingtekst" />
+                                            <Button Content="Ja, _klopt" ContentTemplate="{StaticResource Toegangstekst}" Command="{Binding BetalingKoppelenCommand}" MinWidth="96" HorizontalAlignment="Left" Margin="0,8,0,0"
+                                                    ToolTip="De nota staat dan op betaald. De btw was al geboekt toen u de nota invoerde." AutomationProperties.AutomationId="BetalingKoppelen" />
+                                        </StackPanel>
+                                    </Border>
                                     <StackPanel Visibility="{Binding GeselecteerdeMutatie.IsTeVerwerken, Converter={StaticResource BoolNaarZichtbaar}}">
-                                        <Label Content="{DynamicResource T.Label.Rekening}" Target="{Binding ElementName=Toewijsrekening}" Padding="0,0,0,4" />
-                                        <ComboBox x:Name="Toewijsrekening" ItemsSource="{Binding Toewijsrekeningen}" SelectedItem="{Binding ToewijsRekening}"
+                                        <Label Content="Waar hoort dit bij_?" Target="{Binding ElementName=Toewijsrekening}" Padding="0,0,0,4" />
+                                        <ComboBox x:Name="Toewijsrekening" ToolTip="Kies waar het voor was, bijvoorbeeld Energie of Omzet verhuur. Typ de eerste letters om sneller te zoeken. De bank zelf vult de app in." ItemsSource="{Binding Toewijsrekeningen}" SelectedItem="{Binding ToewijsRekening}"
                                                   IsTextSearchEnabled="True" Margin="0,0,0,8" AutomationProperties.AutomationId="Toewijsrekening" />
+                                        <Label Content="Bt_w" Target="{Binding ElementName=Toewijsbtw}" Padding="0,0,0,4" />
+                                        <ComboBox x:Name="Toewijsbtw" ItemsSource="{x:Static vm:BoekingsregelRegel.Btwtarieven}" SelectedItem="{Binding ToewijsBtw}" Width="160" HorizontalAlignment="Left"
+                                                  Margin="0,0,0,8" AutomationProperties.AutomationId="Toewijsbtw"
+                                                  ToolTip="Kijk op de bon. Het bedrag van de bank is inclusief btw; de app haalt de btw er voor u uit. Bankkosten en verzekeringen hebben geen btw." />
                                         <Label Content="Om_schrijving (leeg = van de bank)" Target="{Binding ElementName=Toewijsomschrijving}" Padding="0,0,0,4" />
-                                        <TextBox x:Name="Toewijsomschrijving" Text="{Binding ToewijsOmschrijving, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,0,0,12">
+                                        <TextBox x:Name="Toewijsomschrijving" ToolTip="Alleen nodig als de omschrijving van de bank onduidelijk is" Text="{Binding ToewijsOmschrijving, UpdateSourceTrigger=PropertyChanged}" MaxLength="200" Margin="0,0,0,12">
                                             <TextBox.InputBindings>
                                                 <KeyBinding Key="Enter" Command="{Binding ToewijzenCommand}" />
                                             </TextBox.InputBindings>
                                         </TextBox>
-                                        <DockPanel>
-                                            <Button DockPanel.Dock="Right" Content="{DynamicResource T.Knop.Toewijzen}" MinWidth="96" Command="{Binding ToewijzenCommand}" ContentTemplate="{StaticResource Toegangstekst}"
-                                                    Visibility="{Binding IsToewijzenZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}"
-                                                    ToolTip="{DynamicResource T.Tip.Toewijzen}" AutomationProperties.AutomationId="Toewijzen" />
-                                            <Button Content="Regel _maken…" Command="{Binding RegelMakenCommand}" Style="{StaticResource Linkknop}" HorizontalAlignment="Left" VerticalAlignment="Center"
-                                                    ToolTip="Een boekingsregel, zodat dit voortaan vanzelf gaat" AutomationProperties.AutomationId="RegelMaken" />
-                                        </DockPanel>
-                                        <TextBlock Style="{StaticResource Toelichting}" Margin="0,8,0,0" TextWrapping="Wrap" Text="Kies de rekening waarop dit bedrag hoort; dan verschijnt Toewijzen."
-                                                   Visibility="{Binding ToewijsRekening, Converter={StaticResource NullNaarZichtbaar}}" AutomationProperties.AutomationId="ToewijzenHint" />
                                     </StackPanel>
-                                    <Button Content="Naar de _post" HorizontalAlignment="Left" MinWidth="96" Command="{Binding NaarPostCommand}" ContentTemplate="{StaticResource Toegangstekst}"
+                                    <Button Content="Naar de _boeking" HorizontalAlignment="Left" MinWidth="96" Command="{Binding NaarPostCommand}" ContentTemplate="{StaticResource Toegangstekst}"
                                             Visibility="{Binding IsNaarPostZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}"
-                                            ToolTip="De post van deze transactie in het journaal" AutomationProperties.AutomationId="NaarPost" />
-                                    <TextBlock Style="{StaticResource Toelichting}" Margin="0,12,0,0" TextWrapping="Wrap" Text="{DynamicResource T.Tekst.ConceptBank}" />
+                                            ToolTip="De boeking van deze transactie in het journaal" AutomationProperties.AutomationId="NaarPost" />
+                                    <TextBlock Style="{StaticResource Toelichting}" Margin="0,12,0,0" TextWrapping="Wrap" Text="{DynamicResource T.Tekst.ConceptBank}"
+                                               Visibility="{Binding GeselecteerdeMutatie.IsTeVerwerken, Converter={StaticResource OnwaarNaarZichtbaar}}" />
                                 </StackPanel>
                             </ScrollViewer>
+                            </DockPanel>
                         </g:Detailpaneel>
 
                         <g:LeegScherm DockPanel.Dock="Top" Lijst="Mutaties" Titel="Geen banktransacties in deze lijst" Tekst="Lees een bankafschrift van de Rabobank in, of kies bij Tonen een andere stand." Knoptekst="Bankafschrift inlezen…" Opdracht="{Binding BankInlezenCommand}"
@@ -490,7 +497,13 @@
                                 <DataGridTextColumn Header="Datum" Binding="{Binding Datum}" Width="Auto" />
                                 <DataGridTextColumn Header="Tegenpartij" Binding="{Binding Tegenpartij}" Width="2*" />
                                 <DataGridTextColumn Header="Omschrijving" Binding="{Binding Omschrijving}" Width="3*" />
-                                <DataGridTextColumn Header="Bedrag" Binding="{Binding Bedragtekst}" Width="Auto" />
+                                <DataGridTextColumn Header="Bedrag" Binding="{Binding Bedragtekst}" Width="Auto">
+                                    <DataGridTextColumn.ElementStyle>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="HorizontalAlignment" Value="Right" />
+                                        </Style>
+                                    </DataGridTextColumn.ElementStyle>
+                                </DataGridTextColumn>
                                 <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="Auto" />
                             </DataGrid.Columns>
                         </DataGrid>
@@ -512,7 +525,7 @@
                                         AutomationProperties.Name="Bon" AutomationProperties.AutomationId="BonDetail">
                             <StackPanel>
                                 <Label Content="_Datum op de bon" Target="{Binding ElementName=Bondatum}" Padding="0,0,0,4" />
-                                <DatePicker x:Name="Bondatum" SelectedDate="{Binding Datum}" Width="160" HorizontalAlignment="Left" AutomationProperties.AutomationId="BonDatum" />
+                                <DatePicker x:Name="Bondatum" ToolTip="De datum die op de bon staat; verbeter hem als de app het verkeerd heeft gelezen" SelectedDate="{Binding Datum}" Width="160" HorizontalAlignment="Left" AutomationProperties.AutomationId="BonDatum" />
                                 <Label Content="B_edrag" Target="{Binding ElementName=Bonbedrag}" Padding="0,12,0,4" />
                                 <TextBox x:Name="Bonbedrag" Text="{Binding Bedragtekst, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left"
                                          TextAlignment="Right" AutomationProperties.AutomationId="BonBedrag" ToolTip="Bij een creditnota met minteken, bijvoorbeeld -15,00">
@@ -546,20 +559,25 @@
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </StackPanel>
-                                <Label Content="_Hoort bij post" Target="{Binding ElementName=Bonpost}" Padding="0,12,0,4" />
+                                <Label Content="_Hoort bij boeking" Target="{Binding ElementName=Bonpost}" Padding="0,12,0,4" />
                                 <ComboBox x:Name="Bonpost" ItemsSource="{Binding Postkeuzes}" SelectedItem="{Binding GekozenPost}" DisplayMemberPath="Tekst"
                                           IsTextSearchEnabled="True" TextSearch.TextPath="Tekst" AutomationProperties.AutomationId="BonPost"
                                           ToolTip="Voorstellen (✓) hebben precies hetzelfde bedrag en een datum binnen 7 dagen" />
                                 <TextBlock Style="{StaticResource Toelichting}" Margin="0,8,0,0" TextWrapping="Wrap"
-                                           Text="Datum en bedrag worden vanzelf bewaard. Kies bij welke post de bon hoort; dan verschijnt Koppelen. Dubbelklik op een bon om hem te bekijken." />
+                                           Text="Datum en bedrag worden vanzelf bewaard. Kies bij welke boeking de bon hoort; dan verschijnt Koppelen. Dubbelklik op een bon om hem te bekijken." />
+                                <!-- Besluit 53: nog geen boeking? Dan maakt de app er een van deze bon. -->
+                                <TextBlock Text="Staat de boeking er nog niet bij?" Margin="0,16,0,4" />
+                                <Button Content="Boeking _maken van deze bon" ContentTemplate="{StaticResource Toegangstekst}" HorizontalAlignment="Left"
+                                        Command="{Binding DataContext.BonBoekenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        ToolTip="Datum, bedrag en btw worden van de bon overgenomen; de bon hangt er meteen aan" AutomationProperties.AutomationId="BonBoeken" />
                                 <DockPanel Margin="0,16,0,0">
                                     <Button DockPanel.Dock="Right" Content="Koppele_n" MinWidth="96" ContentTemplate="{StaticResource Toegangstekst}"
                                             Command="{Binding DataContext.BonKoppelenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             Visibility="{Binding IsKoppelenZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}"
-                                            AutomationProperties.AutomationId="BonKoppelen" />
+                                            ToolTip="Hangt deze bon aan de gekozen boeking, als bewijs voor de btw die u terugvraagt" AutomationProperties.AutomationId="BonKoppelen" />
                                     <Button Content="_Bekijken…" Style="{StaticResource Linkknop}" HorizontalAlignment="Left" VerticalAlignment="Center"
                                             Command="{Binding DataContext.BonBekijkenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            AutomationProperties.AutomationId="BonBekijken" />
+                                            ToolTip="Opent de bon in een apart venster" AutomationProperties.AutomationId="BonBekijken" />
                                 </DockPanel>
                             </StackPanel>
                         </g:Detailpaneel>
@@ -604,9 +622,9 @@
 
                 <!-- ===== Boekingsregels ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Boekingsregels}" ToolTip="{DynamicResource U.Boekingsregels}" AutomationProperties.AutomationId="SubtabBoekingsregels">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="_Nieuwe regel" Command="{Binding NieuweRegelCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,16,0" AutomationProperties.AutomationId="NieuweBoekingsregel" />
+                            <Button Content="_Nieuwe regel" Command="{Binding NieuweRegelCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,16,0" Visibility="{Binding Boekingsregels.Count, Converter={StaticResource GroterDanNulNaarZichtbaar}}" ToolTip="Laat terugkerende transacties voortaan vanzelf indelen" AutomationProperties.AutomationId="NieuweBoekingsregel" />
                             <!-- Verplaatsen alleen bij een gekozen regel: de eerste passende regel wint. -->
                             <StackPanel Orientation="Horizontal" Visibility="{Binding GeselecteerdeRegel, Converter={StaticResource NietNullNaarZichtbaar}}">
                                 <Button FontFamily="{StaticResource Pictogrammen}" Content="&#xE70E;" Padding="8,4" Margin="0,0,4,0" Command="{Binding RegelOmhoogCommand}"
@@ -624,20 +642,20 @@
                                         SluitOpdracht="{Binding DataContext.SluitDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         Header="{Binding Naam}" Visibility="{Binding Converter={StaticResource NietNullNaarZichtbaar}}"
                                         AutomationProperties.Name="Boekingsregel" AutomationProperties.AutomationId="BoekingsregelDetail">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
                                 <StackPanel>
                                     <Label Content="Na_am" Target="{Binding ElementName=RegelNaam}" Padding="0,0,0,4" />
-                                    <TextBox x:Name="RegelNaam" Text="{Binding Naam, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="RegelNaam" />
+                                    <TextBox x:Name="RegelNaam" ToolTip="Een naam voor uzelf, bijvoorbeeld Energie" Text="{Binding Naam, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="RegelNaam" />
                                     <Label Content="{DynamicResource T.Label.Rekening}" Target="{Binding ElementName=RegelRekening}" Padding="0,12,0,4" />
-                                    <ComboBox x:Name="RegelRekening" ItemsSource="{Binding Rekeningen}" SelectedItem="{Binding GekozenRekening, UpdateSourceTrigger=PropertyChanged}"
+                                    <ComboBox x:Name="RegelRekening" ToolTip="De rekening waar passende transacties op komen" ItemsSource="{Binding Rekeningen}" SelectedItem="{Binding GekozenRekening, UpdateSourceTrigger=PropertyChanged}"
                                               IsTextSearchEnabled="True" AutomationProperties.AutomationId="RegelRekening" />
                                     <!-- Besluit 50: het tarief; het bankbedrag is inclusief btw. -->
                                     <Label Content="Bt_w" Target="{Binding ElementName=RegelBtw}" Padding="0,12,0,4" />
                                     <ComboBox x:Name="RegelBtw" Width="160" HorizontalAlignment="Left" ItemsSource="{x:Static vm:BoekingsregelRegel.Btwtarieven}"
                                               SelectedItem="{Binding GekozenBtwtarief, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="RegelBtw"
                                               ToolTip="Het bankbedrag is inclusief btw; de app splitst het in grondslag en btw" />
-                                    <Label Content="Omschrijving van de _post (leeg = van de bank)" Target="{Binding ElementName=RegelOmschrijving}" Padding="0,12,0,4" />
-                                    <TextBox x:Name="RegelOmschrijving" Text="{Binding Omschrijving, UpdateSourceTrigger=PropertyChanged}" />
+                                    <Label Content="Omschrijving van de _boeking (leeg = van de bank)" Target="{Binding ElementName=RegelOmschrijving}" Padding="0,12,0,4" />
+                                    <TextBox x:Name="RegelOmschrijving" ToolTip="Leeg laten neemt de omschrijving van de bank over" Text="{Binding Omschrijving, UpdateSourceTrigger=PropertyChanged}" />
                                     <CheckBox Content="Ac_tief" ContentTemplate="{StaticResource Toegangstekst}" IsChecked="{Binding IsActief}" Margin="0,12,0,0" />
 
                                     <TextBlock Text="Wanneer" FontWeight="SemiBold" Margin="0,24,0,0" />
@@ -648,22 +666,22 @@
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding IsNaamBevatZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}">
                                         <Label Content="Naam _bevat" Target="{Binding ElementName=RegelNaamBevat}" Padding="0,12,0,4" />
-                                        <TextBox x:Name="RegelNaamBevat" Text="{Binding NaamBevat, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBox x:Name="RegelNaamBevat" ToolTip="Een deel van de naam op het afschrift; hoofdletters maken niet uit" Text="{Binding NaamBevat, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding IsOmschrijvingBevatZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}">
                                         <Label Content="Omschrijving b_evat" Target="{Binding ElementName=RegelOmschrijvingBevat}" Padding="0,12,0,4" />
-                                        <TextBox x:Name="RegelOmschrijvingBevat" Text="{Binding OmschrijvingBevat, UpdateSourceTrigger=PropertyChanged}" />
+                                        <TextBox x:Name="RegelOmschrijvingBevat" ToolTip="Een woord uit de omschrijving van de bank" Text="{Binding OmschrijvingBevat, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding IsRichtingZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}">
                                         <Label Content="Bij of _af" Target="{Binding ElementName=RegelRichting}" Padding="0,12,0,4" />
-                                        <ComboBox x:Name="RegelRichting" Width="140" HorizontalAlignment="Left"
+                                        <ComboBox x:Name="RegelRichting" ToolTip="Alleen geld dat erbij komt, of alleen geld dat eraf gaat" Width="140" HorizontalAlignment="Left"
                                                   ItemsSource="{Binding DataContext.Richtingen, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                   SelectedItem="{Binding Richting, UpdateSourceTrigger=PropertyChanged}" />
                                     </StackPanel>
                                     <StackPanel Visibility="{Binding IsBedragZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}">
                                         <Label Content="Bedrag _van … tot" Target="{Binding ElementName=RegelBedragVan}" Padding="0,12,0,4" />
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBox x:Name="RegelBedragVan" Width="100" TextAlignment="Right" Text="{Binding BedragVanTekst, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bedrag van" />
+                                            <TextBox x:Name="RegelBedragVan" ToolTip="Alleen bedragen vanaf dit bedrag, zonder minteken" Width="100" TextAlignment="Right" Text="{Binding BedragVanTekst, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bedrag van" />
                                             <TextBlock Text="tot" VerticalAlignment="Center" Margin="8,0" />
                                             <TextBox Width="100" TextAlignment="Right" Text="{Binding BedragTotTekst, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.Name="Bedrag tot" />
                                         </StackPanel>
@@ -676,7 +694,7 @@
                                     </StackPanel>
                                     <Button Content="Voorwaarde toevoegen ▾" Style="{StaticResource Linkknop}" HorizontalAlignment="Left" Margin="0,12,0,0" Click="Knopmenu_Click"
                                             Visibility="{Binding HeeftToeTeVoegenVoorwaarden, Converter={StaticResource BoolNaarZichtbaar}}"
-                                            AutomationProperties.AutomationId="VoorwaardeToevoegen">
+                                            ToolTip="Maakt de regel preciezer; een transactie moet aan alle voorwaarden voldoen" AutomationProperties.AutomationId="VoorwaardeToevoegen">
                                         <Button.ContextMenu>
                                             <ContextMenu>
                                                 <MenuItem Header="Tegen-IBAN" Command="{Binding VoorwaardeToevoegenCommand}" CommandParameter="{x:Static vm:Voorwaarde.TegenIban}"
@@ -698,7 +716,7 @@
                                                Visibility="{Binding Fout, Converter={StaticResource NietNullNaarZichtbaar}}" />
                                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,16,0,0">
                                         <Button Content="_Verwijderen…" Command="{Binding DataContext.VerwijderRegelCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                AutomationProperties.AutomationId="RegelVerwijderen" />
+                                                ToolTip="Haalt de regel weg; wat al is ingedeeld blijft staan" AutomationProperties.AutomationId="RegelVerwijderen" />
                                         <Button Content="Opslaan" MinWidth="96" Margin="8,0,0,0" Command="{Binding DataContext.OpslaanCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                                 Visibility="{Binding DataContext.HeeftOnopgeslagenWijzigingenMetDetail, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolNaarZichtbaar}}"
                                                 ToolTip="Opslaan (Ctrl+S)" AutomationProperties.AutomationId="DetailOpslaan" />
@@ -708,6 +726,7 @@
                         </g:Detailpaneel>
 
                         <TextBlock DockPanel.Dock="Bottom" Style="{StaticResource Toelichting}" Margin="0,8,0,0" TextWrapping="Wrap"
+                                   Visibility="{Binding Boekingsregels.Count, Converter={StaticResource GroterDanNulNaarZichtbaar}}"
                                    Text="De eerste passende regel in deze volgorde wint. Overboekingen tussen eigen rekeningen gaan altijd via de tussenrekening voor overboekingen." />
                         <g:LeegScherm DockPanel.Dock="Top" Lijst="Boekingsregels" Titel="Nog geen boekingsregels" Tekst="Een regel deelt banktransacties automatisch in. Maak er een, of kies bij een transactie Regel maken." Knoptekst="Nieuwe regel" Opdracht="{Binding NieuweRegelCommand}"
                                        Visibility="{Binding Boekingsregels.Count, Converter={StaticResource GelijkAanZichtbaar}, ConverterParameter=0}" />
@@ -723,7 +742,6 @@
                                 <DataGridTextColumn Header="Naam" Binding="{Binding Naam}" Width="*" />
                                 <DataGridTextColumn Header="Wanneer" Binding="{Binding Wanneer}" Width="2*" />
                                 <DataGridTextColumn Header="Rekening" Binding="{Binding Waarheen}" Width="*" />
-                                <DataGridCheckBoxColumn Header="Actief" Binding="{Binding IsActief}" Width="Auto" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
@@ -731,16 +749,16 @@
 
                 <!-- ===== Relaties ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Relaties}" AutomationProperties.AutomationId="SubtabRelaties">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" Visibility="{Binding Relaties.Count, Converter={StaticResource GroterDanNulNaarZichtbaar}}">
-                            <Button Content="Nieu_we relatie" Command="{Binding NieuweRelatieCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" AutomationProperties.AutomationId="NieuweRelatie" />
+                            <Button Content="Nieu_we relatie" Command="{Binding NieuweRelatieCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" Visibility="{Binding Relaties.Count, Converter={StaticResource GroterDanNulNaarZichtbaar}}" ToolTip="Een klant of leverancier, zoals een verhuurorganisatie of energieleverancier" AutomationProperties.AutomationId="NieuweRelatie" />
                         </WrapPanel>
 
                         <g:Detailpaneel DockPanel.Dock="Right" DataContext="{Binding GeselecteerdeRelatie}" d:DataContext="{d:DesignInstance Type=vm:RelatieRegel}"
                                         SluitOpdracht="{Binding DataContext.SluitDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         Header="{Binding Naam}" Visibility="{Binding Converter={StaticResource NietNullNaarZichtbaar}}"
                                         AutomationProperties.Name="Relatie" AutomationProperties.AutomationId="RelatieEditor">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
                                 <StackPanel>
                                     <Label Content="_Naam" Target="{Binding ElementName=RelatieNaam}" Padding="0,0,0,4" />
                                     <TextBox x:Name="RelatieNaam" MaxLength="100" Text="{Binding Naam, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="RelatieNaam" />
@@ -790,7 +808,6 @@
                                 <DataGridTextColumn Header="Naam" Binding="{Binding Naam}" Width="2*" />
                                 <DataGridTextColumn Header="Plaats" Binding="{Binding Plaats}" Width="*" />
                                 <DataGridTextColumn Header="Soort" Binding="{Binding Rol}" Width="Auto" />
-                                <DataGridCheckBoxColumn Header="Actief" Binding="{Binding IsActief}" Width="Auto" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
@@ -798,12 +815,12 @@
 
                 <!-- ===== Rekeningschema ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Rekeningschema}" ToolTip="{DynamicResource U.Rekeningschema}" AutomationProperties.AutomationId="SubtabRekeningschema">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12">
-                            <Button Content="{DynamicResource T.Knop.NieuweRekening}" Command="{Binding NieuweRekeningCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,16,0" AutomationProperties.AutomationId="NieuweRekening" />
+                            <Button Content="{DynamicResource T.Knop.NieuweRekening}" Command="{Binding NieuweRekeningCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,16,0" ToolTip="Een rekening is een potje waar u op boekt, bijvoorbeeld Schoonmaak" AutomationProperties.AutomationId="NieuweRekening" />
                             <!-- Het invoerveld pas na een klik op + Rubriek. -->
                             <Button Content="+ R_ubriek" Command="{Binding RubriekinvoerOpenenCommand}" Style="{StaticResource Linkknop}" VerticalAlignment="Center"
-                                    AutomationProperties.AutomationId="RubriekinvoerOpenen"
+                                    ToolTip="Een rubriek groepeert rekeningen in de rapporten; het kan ook zonder" AutomationProperties.AutomationId="RubriekinvoerOpenen"
                                     Visibility="{Binding IsRubriekinvoerOpen, Converter={StaticResource OnwaarNaarZichtbaar}}" />
                             <StackPanel Orientation="Horizontal" Visibility="{Binding IsRubriekinvoerOpen, Converter={StaticResource BoolNaarZichtbaar}}">
                                 <TextBox Width="200" VerticalAlignment="Center" Margin="0,0,8,0" Text="{Binding NieuweRubriekNaam, UpdateSourceTrigger=PropertyChanged}"
@@ -816,16 +833,16 @@
                                         SluitOpdracht="{Binding DataContext.SluitDetailCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                         Header="{Binding Naam}" Visibility="{Binding Converter={StaticResource NietNullNaarZichtbaar}}"
                                         AutomationProperties.Name="Rekening" AutomationProperties.AutomationId="RekeningDetail">
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
                                 <StackPanel>
                                     <Label Content="N_ummer" Target="{Binding ElementName=RekeningNummer}" Padding="0,0,0,4" />
                                     <TextBox x:Name="RekeningNummer" Width="96" HorizontalAlignment="Left" Text="{Binding Nummertekst, UpdateSourceTrigger=PropertyChanged}"
                                              IsReadOnly="{Binding IsNieuw, Converter={StaticResource Niet}}" ToolTip="Het nummer van een bestaande rekening staat vast"
                                              AutomationProperties.AutomationId="RekeningNummer" />
                                     <Label Content="_Naam" Target="{Binding ElementName=RekeningNaam}" Padding="0,12,0,4" />
-                                    <TextBox x:Name="RekeningNaam" Text="{Binding Naam, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="RekeningNaam" />
+                                    <TextBox x:Name="RekeningNaam" ToolTip="Een gewone naam die u na een kwartaal nog herkent" Text="{Binding Naam, UpdateSourceTrigger=PropertyChanged}" AutomationProperties.AutomationId="RekeningNaam" />
                                     <Label Content="{DynamicResource T.Rubriek}" Target="{Binding ElementName=RekeningRubriek}" Padding="0,12,0,4" />
-                                    <ComboBox x:Name="RekeningRubriek" ItemsSource="{Binding Rubrieken}" SelectedItem="{Binding GekozenRubriek, UpdateSourceTrigger=PropertyChanged}"
+                                    <ComboBox x:Name="RekeningRubriek" ToolTip="Het kopje waar deze rekening in de rapporten onder staat; mag leeg blijven" ItemsSource="{Binding Rubrieken}" SelectedItem="{Binding GekozenRubriek, UpdateSourceTrigger=PropertyChanged}"
                                               DisplayMemberPath="Naam" AutomationProperties.Name="Rubriek" />
                                     <Label Content="_Soort" Target="{Binding ElementName=RekeningSoort}" Padding="0,12,0,4" />
                                     <ComboBox x:Name="RekeningSoort" Width="160" HorizontalAlignment="Left"
@@ -876,8 +893,9 @@
                                   AutomationProperties.Name="Rekeningschema" AutomationProperties.AutomationId="Rekeningschema">
                             <DataGrid.Columns>
                                 <DataGridTextColumn Header="Nummer" Binding="{Binding Nummertekst}" Width="Auto" SortMemberPath="Nummer" />
-                                <DataGridTextColumn Header="Naam" Binding="{Binding Naam}" Width="2*" />
-                                <DataGridTextColumn Header="{DynamicResource T.Rubriek}" Binding="{Binding GekozenRubriek.Naam}" Width="*" />
+                                <DataGridTextColumn Header="Naam" Binding="{Binding Lijstnaam}" Width="2*" />
+                                <DataGridTextColumn Header="{DynamicResource T.Rubriek}" Binding="{Binding GekozenRubriek.Naam}" Width="*"
+                                                    Visibility="{Binding Data.Rubrieken.Count, Source={StaticResource Kaartproxy}, Converter={StaticResource GroterDanNulNaarZichtbaar}}" />
                                 <DataGridTextColumn Header="Saldo" Binding="{Binding Saldotekst}" Width="Auto">
                                     <DataGridTextColumn.ElementStyle>
                                         <Style TargetType="TextBlock">
@@ -885,7 +903,6 @@
                                         </Style>
                                     </DataGridTextColumn.ElementStyle>
                                 </DataGridTextColumn>
-                                <DataGridCheckBoxColumn Header="Actief" Binding="{Binding IsActief}" Width="Auto" />
                             </DataGrid.Columns>
                         </DataGrid>
                     </DockPanel>
@@ -893,13 +910,14 @@
 
                 <!-- ===== Grootboekkaart ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Grootboekkaart}" ToolTip="{DynamicResource U.Grootboekkaart}" AutomationProperties.AutomationId="SubtabGrootboekkaart">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Jaarkeuze}" Focusable="False" IsTabStop="False" />
-                            <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Uitvoer}" Focusable="False" IsTabStop="False" />
+                            <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Uitvoer}" Focusable="False" IsTabStop="False"
+                                            Visibility="{Binding IsKaartRekeningGekozen, Converter={StaticResource BoolNaarZichtbaar}}" />
                             <WrapPanel>
                             <Label Content="{DynamicResource T.Label.Rekening}" Target="{Binding ElementName=Kaartrekening}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                            <ComboBox x:Name="Kaartrekening" ItemsSource="{Binding Rekeningkeuzes}" SelectedItem="{Binding KaartRekening}" Width="280"
+                            <ComboBox x:Name="Kaartrekening" ToolTip="De rekening waarvan u alle boekingen wilt zien" ItemsSource="{Binding Rekeningkeuzes}" SelectedItem="{Binding KaartRekening}" Width="280"
                                       IsTextSearchEnabled="True" Margin="0,0,16,0" VerticalAlignment="Center" AutomationProperties.AutomationId="KaartRekening" />
                             <StackPanel Orientation="Horizontal" Visibility="{Binding IsKaartRekeningGekozen, Converter={StaticResource BoolNaarZichtbaar}}">
                             <Label Content="_Van" Target="{Binding ElementName=KaartVan}" VerticalAlignment="Center" Padding="0,0,8,0" />
@@ -942,27 +960,29 @@
 
                 <!-- ===== Rapporten ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Rapporten}" AutomationProperties.AutomationId="SubtabRapporten">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
                             <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Jaarkeuze}" Focusable="False" IsTabStop="False" />
                             <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Uitvoer}" Focusable="False" IsTabStop="False" />
                             <StackPanel Orientation="Horizontal">
                             <Label Content="Rapport" Target="{Binding ElementName=Rapportkeuze}" VerticalAlignment="Center" Padding="0,0,8,0" />
-                            <ComboBox x:Name="Rapportkeuze" ItemsSource="{Binding Rapportkeuzes}" SelectedValuePath="Soort" DisplayMemberPath="Naam"
+                            <ComboBox x:Name="Rapportkeuze" ToolTip="De staat van baten en lasten toont wat u verdiende en uitgaf, de balans wat u heeft en nog moet betalen" ItemsSource="{Binding Rapportkeuzes}" SelectedValuePath="Soort" DisplayMemberPath="Naam"
                                       SelectedValue="{Binding Rapportsoort}" Width="240" AutomationProperties.AutomationId="Rapportkeuze" />
-                            <TextBlock VerticalAlignment="Center" Margin="16,0,0,0" Text="{Binding Conceptmelding}" TextWrapping="Wrap"
+                            </StackPanel>
+                        </DockPanel>
+                        <WrapPanel DockPanel.Dock="Top" Margin="0,0,0,12" Visibility="{Binding Conceptmelding, Converter={StaticResource NietNullNaarZichtbaar}}">
+                            <TextBlock VerticalAlignment="Center" Text="{Binding Conceptmelding}" TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="Conceptmelding"
                                        Visibility="{Binding Conceptmelding, Converter={StaticResource NietNullNaarZichtbaar}}" />
                             <Button Content="Naar het _journaal" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Linkknop}"
                                     Command="{Binding NaarJournaalCommand}" CommandParameter="{Binding Jaar}"
                                     Visibility="{Binding Conceptmelding, Converter={StaticResource NietNullNaarZichtbaar}}" AutomationProperties.AutomationId="RapportNaarJournaal" />
-                            </StackPanel>
-                        </DockPanel>
+                        </WrapPanel>
                         <!-- Jaarrekening volgens de eigen indeling -->
                         <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="0,0,0,12"
                                     Visibility="{Binding IsJaarrekening, Converter={StaticResource BoolNaarZichtbaar}}">
                             <CheckBox Content="_Rekeningen tonen" ContentTemplate="{StaticResource Toegangstekst}" IsChecked="{Binding RekeningenTonen}"
-                                      VerticalAlignment="Center" Margin="0,0,16,0" AutomationProperties.AutomationId="RekeningenTonen" />
+                                      VerticalAlignment="Center" Margin="0,0,16,0" ToolTip="Laat onder elke regel zien uit welke rekeningen het bedrag bestaat" AutomationProperties.AutomationId="RekeningenTonen" />
                             <Button Content="_Indeling bewerken…" Command="{Binding IndelingBewerkenCommand}" AutomationProperties.AutomationId="IndelingBewerken"
                                     ToolTip="Kopjes, regels en subtotalen kiezen; het rekeningschema en de boekingen veranderen niet." />
                         </StackPanel>
@@ -976,7 +996,7 @@
 
                 <!-- ===== Boekjaren (besluit 40: lijst en detail; alleen de actie die nu kan) ===== -->
                 <TabItem Header="{DynamicResource T.Tab.Boekjaren}" AutomationProperties.AutomationId="SubtabBoekjaren">
-                    <DockPanel Margin="0,12,0,0">
+                    <DockPanel>
                         <Button DockPanel.Dock="Top" HorizontalAlignment="Left" Content="{Binding VolgendBoekjaarTekst}" Command="{Binding OpenVolgendBoekjaarCommand}"
                                 Visibility="{Binding IsVolgendBoekjaarZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}"
                                 Margin="0,0,0,12" ToolTip="Om alvast in het volgende jaar te boeken, voordat het huidige jaar is afgesloten"
@@ -991,7 +1011,7 @@
                                     <Run Text="Boekjaar " /><Run Text="{Binding Jaartekst, Mode=OneWay}" />
                                 </TextBlock>
                             </g:Detailpaneel.Header>
-                            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                            <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
                                 <StackPanel>
                                     <TextBlock Text="{Binding Samenvatting}" Margin="0,0,0,12" AutomationProperties.AutomationId="BoekjaarSamenvatting" />
                                     <TextBlock Text="{Binding Toelichting}" TextWrapping="Wrap" Margin="0,0,0,16"
@@ -1028,6 +1048,18 @@
                                 <DataGridTextColumn Header="Concepten" Binding="{Binding AantalConcepten}" Width="*" />
                             </DataGrid.Columns>
                         </DataGrid>
+                    </DockPanel>
+                </TabItem>
+
+                <!-- ===== Btw-aangifte (besluit 51) ===== -->
+                <TabItem Header="{DynamicResource T.Tab.Btw}" ToolTip="{DynamicResource U.Tab.Btw}" AutomationProperties.AutomationId="SubtabBtw">
+                    <DockPanel>
+                        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+                            <ContentControl DockPanel.Dock="Right" Content="{Binding}" ContentTemplate="{StaticResource Uitvoer}" Focusable="False" IsTabStop="False" />
+                            <ComboBox ItemsSource="{Binding Btw.Tijdvakken}" SelectedItem="{Binding Btw.GekozenTijdvak}" Width="176" HorizontalAlignment="Left"
+                                      AutomationProperties.Name="Tijdvak" AutomationProperties.AutomationId="BtwTijdvak" ToolTip="Per maand of per kwartaal kiest u bij Instellingen" />
+                        </DockPanel>
+                        <b:BtwAangifteView DataContext="{Binding Btw}" />
                     </DockPanel>
                 </TabItem>
             </TabControl>

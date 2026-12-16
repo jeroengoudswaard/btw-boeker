@@ -218,3 +218,22 @@ Stap 3 van de planning (btw-integratie) bouwt daarna op dit patroon: de maandaan
 2. **Platte navigatie** in plaats van Start · Boekhouding · Instellingen (besluit 28)?
 3. **Weergave Expert/Eenvoudig** houden, of één taal? En zo ja, welke?
 4. **Volgorde.** Eerst ronde 2 (stappen 0–6), of eerst stap 2b (XAF-import) en daarna ronde 2?
+
+## Ronde 3: eenvoud (2026-12-15, besluit 55)
+
+Uitgangspunt: de gebruiker opent de app eens per kwartaal, is geen boekhouder en weet niet meer hoe het ook alweer zat. Beoordeeld op opnames van alle schermen, 1440×900 pixels op 150 % (960×600 DIP), uit de demodatabase. Vraag per scherm: wat is de volgende handeling, en is die te zien?
+
+### Gevonden en opgelost
+- **Toelichtingen onleesbaar.** Gemeten #A6A6A6 op bijna wit, contrast 2,4. Nu een dekkende kleur boven 4,5.
+- **Volgende knop buiten beeld.** In de posteditor, de nieuwe boeking en het bankdetail stond de knop onder de vouw. Die staat nu vast onderaan, met in gewone woorden wat er nog ontbreekt.
+- **Detail te smal.** Lijst en detail naast elkaar pasten niet; onder 840 DIP neemt het detail de hele breedte.
+- **Start vroeg nadenken.** Kaarten met aantallen zijn vijf vaste stappen geworden. De kop zegt wat er nu te doen is.
+- **Debet en credit als voordeur.** Dat is nu een optie achter *Zo wordt het geboekt*.
+- **Onnodig alarm.** Het bankverschil verscheen al terwijl er nog transacties wachtten.
+- **Dubbel.** Twee knoppen *Nieuwe regel* en *Nieuwe relatie* op een leeg scherm, het kopje *Overig* met een subtotaal gelijk aan het totaal, de kolommen *Actief* en *Rubriek* in het rekeningschema.
+- **Knoppen die niet kunnen.** *Boeken* en *Concept verwijderen* bij een nieuwe boeking, afdrukken van een grootboekkaart zonder rekening.
+- **Twee woorden voor één ding.** *Post* en *boeking*; het is nu overal *boeking*.
+
+### Bewust gelaten
+- Een nieuwe administratie begint zonder rekeningen (besluit 28). Voor een nieuwe gebruiker is dat de grootste drempel; voorgelegd aan de gebruiker.
+- *Eenvoudig* is niet de standaardweergave; voorgelegd aan de gebruiker.

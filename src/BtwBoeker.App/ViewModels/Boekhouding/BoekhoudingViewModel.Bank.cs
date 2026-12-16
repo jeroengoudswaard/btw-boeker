@@ -66,13 +66,17 @@ public sealed partial class BoekhoudingViewModel
     [ObservableProperty]
     public partial int AantalConcept { get; private set; }
 
-    /// <summary><i>Concepten boeken</i> boekt alle bankrekeningen, dus de knop toont dit aantal en niet dat van de gekozen.</summary>
+    /// <summary><i>Concepten boeken</i> boekt alle concepten, dus de knop toont dit aantal en niet dat van de gekozen bankrekening.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(ConceptenBoekenTekst))]
+    [NotifyPropertyChangedFor(nameof(ConceptenBoekenTekst), nameof(IsBoekenBijBankZichtbaar))]
     public partial int AantalConceptAlleRekeningen { get; private set; }
+
+    /// <summary>Eerst alles indelen, dan pas boeken: zo is er op deze pagina steeds één volgende stap.</summary>
+    public bool IsBoekenBijBankZichtbaar => AantalConceptAlleRekeningen > 0 && TeVerwerkenPerRekening.Count == 0;
 
     /// <summary>Per bankrekening (dagboek-Id) het aantal te verwerken; de keuzelijst toont het achter de naam.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsBoekenBijBankZichtbaar))]
     public partial IReadOnlyDictionary<int, int> TeVerwerkenPerRekening { get; private set; } = new Dictionary<int, int>();
 
     [ObservableProperty]
@@ -125,27 +129,33 @@ public sealed partial class BoekhoudingViewModel
 
     // ---- Werkvoorraad -------------------------------------------------------------------------
 
-    private bool KanToewijzen() => !IsBezig && GeselecteerdeMutatie is { IsTeVerwerken: true } && ToewijsRekening is not null;
+    private bool KanToewijzen() => !IsBezig && GeselecteerdeMutatie is { IsTeVerwerken: true } && ToewijsRekening is not null && ToewijsBtw is not null;
 
     [RelayCommand(CanExecute = nameof(KanToewijzen))]
     private Task ToewijzenAsync()
     {
         var mutatie = GeselecteerdeMutatie!;
         var rekening = ToewijsRekening!;
+        var btw = ToewijsBtw!.Percentage;
         var volgende = Mutaties.SkipWhile(m => m.Id != mutatie.Id).Skip(1).FirstOrDefault()?.Id;
         return VoerUitAsync(async () =>
         {
-            await Bankdienst.WijsToeAsync(Soort, mutatie.Id, rekening.Id, string.IsNullOrWhiteSpace(ToewijsOmschrijving) ? null : ToewijsOmschrijving);
+            if (btw is > 0)
+            {
+                await _dienst.ZorgVoorRekeningenAsync(Soort, [Domain.Financien.Btw.BtwRegels.RolVoor(Domain.Financien.Btw.BtwRegels.SoortVoor(rekening))]);
+            }
+
+            await Bankdienst.WijsToeAsync(Soort, mutatie.Id, rekening.Id, string.IsNullOrWhiteSpace(ToewijsOmschrijving) ? null : ToewijsOmschrijving, btw);
             await LaadAsync(Editor?.Id);
             KiesMutatie(volgende);
         }, null);
     }
 
-    /// <summary>Ctrl+B: alle concepten van de bankdagboeken boeken na controle.</summary>
+    /// <summary>Ctrl+B: alle concepten boeken na controle, ook die niet van de bank komen (besluit 52).</summary>
     [RelayCommand]
     private async Task ConceptenBoekenAsync()
     {
-        var aantal = _stand?.Bankmutaties.Count(m => Bankoverzicht.Status(_stand, m) == MutatieStatus.Concept) ?? 0;
+        var aantal = _stand?.Posten.Count(p => !p.IsGeboekt) ?? 0;
         if (aantal == 0)
         {
             Melding = Woorden["Melding.GeenBankconcepten"];
@@ -153,14 +163,14 @@ public sealed partial class BoekhoudingViewModel
         }
 
         if (!_dialogen.Bevestig("Concepten boeken",
-                string.Create(CultureInfo.CurrentCulture, $"Wilt u {aantal} {(aantal == 1 ? "concept" : "concepten")} van de bank boeken? Een geboekte post kan alleen nog worden tegengeboekt.")))
+                string.Create(CultureInfo.CurrentCulture, $"Wilt u {aantal} {(aantal == 1 ? "concept" : "concepten")} boeken? Een geboekte boeking kan alleen nog worden teruggedraaid.")))
         {
             return;
         }
 
         await VoerUitAsync(async () =>
         {
-            var uitkomst = await Bankdienst.BoekConceptenAsync(Soort, null);
+            var uitkomst = await Bankdienst.BoekAllesAsync(Soort);
             await LaadAsync(Editor?.Id);
             Melding = $"{Woorden.Aantal(uitkomst.Aantal, "Post", "Posten")} {Woorden["Melding.Geboekt"]}.";
             if (uitkomst.Fouten.Count > 0)
@@ -224,6 +234,7 @@ public sealed partial class BoekhoudingViewModel
 
     partial void OnToewijsRekeningChanged(Grootboekrekening? value)
     {
+        StelToewijsBtwVoor();
         ToewijzenCommand.NotifyCanExecuteChanged();
         MeldStatus();
     }
@@ -282,7 +293,7 @@ public sealed partial class BoekhoudingViewModel
             .GroupBy(m => m.Dagboek.Id)
             .ToDictionary(g => g.Key, g => g.Count());
         AantalConcept = alle.Count(m => m.Statuswaarde == MutatieStatus.Concept);
-        AantalConceptAlleRekeningen = _stand.Bankmutaties.Count(m => Bankoverzicht.Status(_stand, m) == MutatieStatus.Concept); // zelfde telling als ConceptenBoekenAsync
+        AantalConceptAlleRekeningen = _stand.Posten.Count(p => !p.IsGeboekt); // zelfde telling als ConceptenBoekenAsync
         var zichtbaar = alle
             .Where(m => Bankfilter switch
             {
@@ -308,9 +319,9 @@ public sealed partial class BoekhoudingViewModel
         Banksaldotekst = saldi.Bank is { } bank
             ? $"Saldo {new Bedrag(bank)} · afschrift {Weergave.Datum(saldi.Datum)}"
             : "Nog geen afschriften ingelezen.";
-        Bankverschiltekst = saldi.Bank is { } metAfschrift && !saldi.IsAangesloten
+        // Besluit 55: zolang er transacties wachten is een verschil normaal; pas daarna is het een waarschuwing.
+        Bankverschiltekst = saldi.Bank is { } metAfschrift && !saldi.IsAangesloten && AantalTeVerwerken == 0
             ? $"⚠ De boekhouding wijkt {new Bedrag(Math.Abs(metAfschrift - saldi.MetConcepten))} af van de bank."
-                + (AantalTeVerwerken > 0 ? $" Er {(AantalTeVerwerken == 1 ? "is" : "zijn")} nog {AantalTeVerwerken} te verwerken." : string.Empty)
             : null;
     }
 
@@ -376,7 +387,7 @@ public sealed partial class BoekhoudingViewModel
             return;
         }
 
-        if (!_dialogen.Bevestig("Boekingsregel verwijderen", $"Wilt u de regel \"{regel.Naam}\" verwijderen? Al gemaakte posten blijven bestaan."))
+        if (!_dialogen.Bevestig("Boekingsregel verwijderen", $"Wilt u de regel \"{regel.Naam}\" verwijderen? Al gemaakte boekingen blijven bestaan."))
         {
             return;
         }

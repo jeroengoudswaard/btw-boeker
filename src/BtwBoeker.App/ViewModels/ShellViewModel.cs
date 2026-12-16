@@ -114,6 +114,9 @@ public sealed partial class ShellViewModel : ObservableObject, IStartwizardRegie
 
     public bool IsDatabaseOpen => DatabaseNaam is not null;
 
+    /// <summary>Het hulppaneel (F1), bij de pagina die open is (besluit 54).</summary>
+    public HulpViewModel Hulp => field ??= new HulpViewModel(_boekhouding.Woorden);
+
     /// <summary>De laatst gebruikte database onder de tegels van het welkomstscherm, als hij nog bestaat.</summary>
     public bool HeeftLaatsteDatabase => !IsDatabaseOpen && _instellingen.LaatsteDatabase is { } pad && _beheer.Bestaat(pad);
 

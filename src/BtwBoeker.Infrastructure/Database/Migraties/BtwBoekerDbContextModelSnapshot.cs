@@ -23,6 +23,11 @@ namespace BtwBoeker.Infrastructure.Database.Migraties
                         .ValueGeneratedOnAdd()
                         .HasColumnType("INTEGER");
 
+                    b.Property<int>("Btwtijdvaksoort")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(3);
+
                     b.Property<string>("Naam")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -561,6 +566,35 @@ namespace BtwBoeker.Infrastructure.Database.Migraties
                         .IsUnique();
 
                     b.ToTable("Rubrieken", (string)null);
+                });
+
+            modelBuilder.Entity("BtwBoeker.Domain.Financien.Btw.AangegevenTijdvak", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("AangegevenUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Administratie")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Soort")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long>("TeBetalen")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateOnly>("Van")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Administratie", "Van", "Soort")
+                        .IsUnique();
+
+                    b.ToTable("AangegevenTijdvakken", (string)null);
                 });
 
             modelBuilder.Entity("BtwBoeker.Domain.Financien.Relaties.Relatie", b =>

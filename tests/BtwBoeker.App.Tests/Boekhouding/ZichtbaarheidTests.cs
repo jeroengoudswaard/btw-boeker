@@ -63,7 +63,7 @@ public sealed class ZichtbaarheidTests : IDisposable
         Assert.True(await vm.BewaarAsync());
         vm.Rapportsoort = Rapportsoort.Saldibalans;
 
-        Assert.StartsWith("⚠ 1 conceptpost telt niet mee", vm.Conceptmelding, StringComparison.Ordinal);
+        Assert.StartsWith("⚠ 1 concept telt hier nog niet mee", vm.Conceptmelding, StringComparison.Ordinal);
     }
 
     [Fact]

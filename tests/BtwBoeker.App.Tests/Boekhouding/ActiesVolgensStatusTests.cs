@@ -181,6 +181,9 @@ public sealed class ActiesVolgensStatusTests : IDisposable
 
         vm.ToewijsRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == 4115);
 
+        Assert.False(vm.IsToewijzenZichtbaar); // besluit 52: eerst zeggen of er btw op zit
+        vm.ToewijsBtw = BoekingsregelRegel.Btwtarieven[0];
+
         Assert.True(vm.IsToewijzenZichtbaar);
     }
 
@@ -191,6 +194,7 @@ public sealed class ActiesVolgensStatusTests : IDisposable
         vm.GeselecteerdeMutatie = vm.Mutaties.Single();
         Assert.False(vm.IsNaarPostZichtbaar);
         vm.ToewijsRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == 4115);
+        vm.ToewijsBtw ??= BoekingsregelRegel.Btwtarieven[0];
         await vm.ToewijzenCommand.ExecuteAsync(null);
         vm.Bankfilter = MutatieFilter.Alle;
         vm.GeselecteerdeMutatie = vm.Mutaties.Single();

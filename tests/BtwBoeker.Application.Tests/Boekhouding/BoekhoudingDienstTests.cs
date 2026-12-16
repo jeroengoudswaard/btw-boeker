@@ -178,6 +178,62 @@ public sealed class BoekhoudingDienstTests : IAsyncDisposable
         Assert.Equal(rol, _data.Rekeningen.Single(r => r.Nummer == 1501).Rol);
     }
 
+    /// <summary>Boekt 10,00 + 2,10 btw van de bank en geeft de rekening Voorbelasting.</summary>
+    private Grootboekrekening BoekMetVoorbelasting()
+    {
+        var voorbelasting = _data.Rekening(1520, "Voorbelasting", RekeningSoort.Balans, null, RekeningRol.Voorbelasting);
+        var code = new Domain.Financien.Btw.BtwCode(Domain.Financien.Btw.BtwSoort.Voorbelasting, 21);
+        var post = new Journaalpost(Adm, _data.Memoriaal, new DateOnly(2026, 5, 1), "Energie mei");
+        post.Wijzig(_data.Memoriaal, post.Datum, post.Omschrijving,
+        [
+            new RegelInvoer(_data.Energie, null, new Bedrag(1000), Bedrag.Nul, code),
+            new RegelInvoer(voorbelasting, null, new Bedrag(210), Bedrag.Nul, code),
+            new RegelInvoer(_data.Bank, null, Bedrag.Nul, new Bedrag(1210)),
+        ]);
+        post.Boek(1, new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc));
+        _data.Posten.Add(post);
+        return voorbelasting;
+    }
+
+    [Fact]
+    public async Task Een_jaar_met_een_btw_saldo_kan_worden_afgesloten()
+    {
+        var voorbelasting = BoekMetVoorbelasting();
+
+        await _dienst.SluitBoekjaarAsync(Adm, 2026);
+
+        var opening = _data.Posten.Single(p => p.Soort == PostSoort.Openingsbalans);
+        Assert.Equal(210, opening.Regels.Single(r => r.Rekening == voorbelasting).Saldo);
+    }
+
+    /// <summary>Een btw-rol verplaatsen zou oude btw-regels als grondslag laten tellen; dat kan niet als er al btw op staat.</summary>
+    [Fact]
+    public async Task Een_btw_rol_verhuist_niet_meer_als_er_btw_op_de_rekening_staat()
+    {
+        var voorbelasting = BoekMetVoorbelasting();
+
+        var fout = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _dienst.BewaarRekeningAsync(Adm, new RekeningInvoer(null, 1521, "Andere", null, RekeningSoort.Balans, RekeningRol.Voorbelasting, true)));
+        Assert.Contains("1520", fout.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _dienst.BewaarRekeningAsync(Adm, new RekeningInvoer(voorbelasting.Id, 1520, "Voorbelasting", null, RekeningSoort.Balans, RekeningRol.Geen, true)));
+        Assert.Equal(RekeningRol.Voorbelasting, voorbelasting.Rol);
+    }
+
+    /// <summary>Besluit 52: op verzoek maakt de app rekeningen voor een rol; een bestaande rekening met die naam krijgt de rol.</summary>
+    [Fact]
+    public async Task Rekeningen_voor_rollen_worden_op_verzoek_gemaakt_op_een_vrij_nummer()
+    {
+        var bestaand = _data.Rekening(1505, "Te betalen btw", RekeningSoort.Balans, null);
+        _data.Rekening(1510, "Iets anders", RekeningSoort.Balans, null);
+
+        await _dienst.ZorgVoorRekeningenAsync(Adm, [RekeningRol.TeBetalenBtw, RekeningRol.Voorbelasting]);
+        await _dienst.ZorgVoorRekeningenAsync(Adm, [RekeningRol.TeBetalenBtw, RekeningRol.Voorbelasting]); // nog eens verandert niets
+
+        Assert.Equal(RekeningRol.TeBetalenBtw, bestaand.Rol);
+        Assert.Equal(1511, _data.Rekeningen.Single(r => r.Rol == RekeningRol.Voorbelasting).Nummer);
+    }
+
     /// <summary>Besluit 49 (B1): een post via de dienst bewaart de btw-code per regel.</summary>
     [Fact]
     public async Task Een_concept_bewaart_de_btw_code_per_regel()

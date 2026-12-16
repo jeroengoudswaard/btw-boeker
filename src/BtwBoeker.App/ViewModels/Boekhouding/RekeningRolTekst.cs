@@ -15,6 +15,7 @@ public static class RekeningRolTekst
         RekeningRol.Voorbelasting => "Voorbelasting",
         RekeningRol.Debiteuren => "Debiteuren",
         RekeningRol.Crediteuren => "Crediteuren",
+        RekeningRol.Prive => "Privé",
         _ => rol.ToString(),
     };
 }

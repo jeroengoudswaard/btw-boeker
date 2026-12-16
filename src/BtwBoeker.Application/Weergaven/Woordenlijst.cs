@@ -32,8 +32,8 @@ public static class Woordenlijst
         new("WinstEnVerlies", "Staat van baten en lasten", "Inkomsten en uitgaven", "Alle inkomsten en uitgaven van het jaar en wat er overblijft."),
         new("Concept", "Concept", "Nog niet definitief", "Een voorlopige boeking: nog te wijzigen of te verwijderen, en telt nog niet mee."),
         new("Geboekt", "Geboekt", "Definitief", "Een definitieve boeking telt mee en kan alleen nog worden teruggedraaid."),
-        new("Post", "post", "boeking"),
-        new("Posten", "posten", "boekingen"),
+        new("Post", "boeking", "boeking"),
+        new("Posten", "boekingen", "boekingen"),
         new("Rekening", "Rekening", "Potje"),
         new("Rubriek", "Rubriek", "Groep", "Een groep potjes, zoals Huisvesting of Onderhoud."),
         new("Debet", "Debet", "Debet", UitlegDebetCredit),
@@ -51,6 +51,7 @@ public static class Woordenlijst
         new("Bijlagen", "Bijlagen", "Bonnen", "Bonnen bij een boeking; ze worden versleuteld bewaard en gaan mee in de back-up."),
 
         // Subtabbladen en knoppen (met toegangstoets)
+        new("Tab.Btw", "Bt_w-aangifte", "Bt_w-aangifte", "Wat u moet aangeven en betalen, stap voor stap."),
         new("Tab.Journaal", "_Journaal", "_Alle boekingen"),
         new("Tab.Bank", "B_ank", "Ban_ktransacties"),
         new("Tab.Boekingsregels", "Boekingsregel_s", "Automati_sch indelen"),
@@ -58,7 +59,7 @@ public static class Woordenlijst
         new("Tab.Grootboekkaart", "_Grootboekkaart", "_Inhoud van een potje"),
         new("Tab.Rapporten", "Ra_pporten", "Overzi_chten"),
         new("Tab.Boekjaren", "Boek_jaren", "_Jaren"),
-        new("Knop.NieuwePost", "_Nieuwe post", "_Nieuwe boeking"),
+        new("Knop.NieuwePost", "_Nieuwe boeking", "_Nieuwe boeking"),
         new("Knop.Boeken", "_Boeken", "_Definitief maken"),
         new("Knop.ConceptVerwijderen", "Concept _verwijderen", "Voorlopige boeking _verwijderen"),
         new("Knop.Tegenboeken", "_Tegenboeken…", "_Terugdraaien…"),
@@ -72,10 +73,11 @@ public static class Woordenlijst
         new("Tab.Relaties", "Re_laties", "Re_laties"),
 
         // Uitleg onder de paginatitel, per onderdeel (UX-review stap 1)
-        new("Kop.Journaal", "Alle posten van het boekjaar, concept en geboekt.", "Alle boekingen van het jaar, ook de nog niet definitieve."),
-        new("Kop.Bank", "Banktransacties inlezen, aan een rekening toewijzen en boeken.", "Je bankafschriften: zet elke transactie in een potje."),
-        new("Kop.Postvak", "Bonnen die nog bij een post moeten.", "Bonnen die nog bij een boeking moeten."),
-        new("Kop.Rapporten", "Saldibalans, balans, staat van baten en lasten en de jaarrekening.", "Overzichten: de potjes, bezittingen en schulden, inkomsten en uitgaven."),
+        new("Kop.Btw", "Wat u aangeeft en betaalt, uit alles wat geboekt is. In drie stappen klaar.", "Wat u aangeeft en betaalt, uit uw definitieve boekingen. In drie stappen klaar."),
+        new("Kop.Journaal", "Alle boekingen van het jaar, concept en geboekt.", "Alle boekingen van het jaar, ook de nog niet definitieve."),
+        new("Kop.Bank", "Lees uw bankafschrift in en geef elke transactie een plek.", "Je bankafschriften: zet elke transactie in een potje."),
+        new("Kop.Postvak", "Bonnen die nog bij een boeking moeten.", "Bonnen die nog bij een boeking moeten."),
+        new("Kop.Rapporten", "Overzichten van het jaar, voor uzelf of uw boekhouder.", "Overzichten: de potjes, bezittingen en schulden, inkomsten en uitgaven."),
         new("Kop.Boekingsregels", "Regels die banktransacties automatisch aan een rekening toewijzen.", "Regels die banktransacties automatisch in het juiste potje zetten."),
         new("Kop.Relaties", "Klanten en leveranciers, zoals de verhuurorganisatie en de energieleverancier.", "Klanten en leveranciers, zoals de verhuurorganisatie en de energieleverancier."),
         new("Kop.Rekeningschema", "De rekeningen en rubrieken van de administratie.", "De potjes van de administratie, per soort."),
@@ -84,7 +86,7 @@ public static class Woordenlijst
         new("Knop.ZonderBon", "_Zonder bon", "_Zonder bon", "Uitgaven en ontvangsten van bank of kas boven de drempel (Instellingen) zonder bon."),
         new("Knop.BijlageToevoegen", "Bijlag_e toevoegen…", "Bon toevo_egen…"),
         new("Tip.Toewijzen", "Maakt een conceptpost (Enter)", "Maakt een voorlopige boeking (Enter)"),
-        new("Tip.Tegenboeken", "Een geboekte post corrigeren met een post met omgekeerde bedragen", "Een definitieve boeking terugdraaien met een correctieboeking"),
+        new("Tip.Tegenboeken", "De boeking terugdraaien met een boeking met omgekeerde bedragen", "Een definitieve boeking terugdraaien met een correctieboeking"),
 
         // Zinnen
         new("Tekst.TeVerwerken", " te verwerken · ", " nog in te delen · "),
@@ -94,10 +96,10 @@ public static class Woordenlijst
             "Een voorlopige boeking kun je bij Alle boekingen controleren, splitsen of verwijderen; de bankregel staat vast."),
 
         // Meldingen ({0} = nummer of aantal)
-        new("Melding.PostGeboekt", "Post {0} is geboekt.", "Boeking {0} is definitief gemaakt."),
+        new("Melding.PostGeboekt", "{0} is geboekt.", "Boeking {0} is definitief gemaakt."),
         new("Melding.Tegenboeking", "Tegenboeking {0} is geboekt.", "Correctieboeking {0} is gemaakt; de oorspronkelijke boeking is teruggedraaid."),
         new("Melding.Geboekt", "geboekt", "definitief gemaakt"),
-        new("Melding.GeenBankconcepten", "Er zijn geen bankconcepten om te boeken.", "Er zijn geen voorlopige banktransacties om definitief te maken."),
+        new("Melding.GeenBankconcepten", "Er zijn geen concepten om te boeken.", "Er zijn geen voorlopige boekingen om definitief te maken."),
         new("Boekingsregel.Enkelvoud", "boekingsregel", "regel voor automatisch indelen"),
         new("Boekingsregel.Meervoud", "boekingsregels", "regels voor automatisch indelen"),
         new("Melding.RegelsNietOpgeslagen", "Opgeslagen; {0} nog niet: zie Let op bij Boekingsregels.", "Opgeslagen; {0} nog niet: zie Let op bij Automatisch indelen."),

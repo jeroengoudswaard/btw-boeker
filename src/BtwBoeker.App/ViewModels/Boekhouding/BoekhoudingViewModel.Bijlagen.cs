@@ -35,7 +35,7 @@ public sealed partial class BoekhoudingViewModel
 
     public string Bijlagenuitleg => KanBijlagenToevoegen
         ? "Sleep bestanden hierheen (PDF, JPG of PNG, maximaal 10 MB)."
-        : "Sla de post eerst op om een bijlage toe te voegen.";
+        : "Sla de boeking eerst op om een bijlage toe te voegen.";
 
     public string Postvaktekst => Postvak.Count == 1 ? "1 bon in het postvak" : $"{Postvak.Count} bonnen in het postvak";
 
@@ -231,7 +231,7 @@ public sealed partial class BoekhoudingViewModel
 
     private async Task VerwijderBijlageAsync(Bijlage bijlage)
     {
-        var waar = bijlage.PostId is null ? "uit het postvak" : "bij deze post";
+        var waar = bijlage.PostId is null ? "uit het postvak" : "bij deze boeking";
         if (!_dialogen.Bevestig("Bijlage verwijderen", $"Wilt u '{bijlage.Bestandsnaam}' {waar} verwijderen? Dit kan niet ongedaan worden gemaakt."))
         {
             return;

@@ -43,7 +43,7 @@ public sealed class StartTests
         Assert.Equal("afschrift van 30-10-2026", regels[0].Toelichting);
         Assert.Equal("volgens het grootboek", regels[1].Toelichting);
         Assert.Equal("-€ 25,00", regels[2].Waarde);
-        Assert.Equal("alleen geboekte posten", regels[2].Toelichting);
+        Assert.Equal("alleen wat geboekt is", regels[2].Toelichting);
         Assert.Empty(OverzichtViewModel.Kerncijferregels(cijfers with { HeeftBoekhouding = false }, 2026));
     }
 }

@@ -15,6 +15,7 @@ public sealed class RekeningRolTekstTests
     [InlineData(RekeningRol.Voorbelasting, "Voorbelasting")]
     [InlineData(RekeningRol.Debiteuren, "Debiteuren")]
     [InlineData(RekeningRol.Crediteuren, "Crediteuren")]
+    [InlineData(RekeningRol.Prive, "Privé")]
     public void Elke_rol_heeft_een_naam(RekeningRol rol, string naam) => Assert.Equal(naam, RekeningRolTekst.Naam(rol));
 
     [Fact]

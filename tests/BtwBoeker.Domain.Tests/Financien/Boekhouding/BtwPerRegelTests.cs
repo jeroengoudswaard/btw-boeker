@@ -74,6 +74,31 @@ public class BtwPerRegelTests
         Assert.Throws<InvalidOperationException>(() => post.Boek(1, Nu));
     }
 
+    /// <summary>
+    /// De betaling aan de Belastingdienst staat op de btw-rekeningen zonder btw-code: het is geen nieuwe btw, maar het
+    /// verrekenen van btw die al geteld is. Zo'n post raakt alleen balansrekeningen.
+    /// </summary>
+    [Fact]
+    public void De_btw_betalen_kan_zonder_btw_code()
+    {
+        var bank = new Grootboekrekening(Adm, 1100, "Bank", RekeningSoort.Balans, null);
+        var post = new Journaalpost(Adm, Memoriaal, Datum, "Btw betaald");
+        post.Wijzig(Memoriaal, Datum, "Btw betaald",
+            [new RegelInvoer(Voorbelasting, null, Bedrag.Nul, new Bedrag(182)), new RegelInvoer(bank, null, new Bedrag(182), Bedrag.Nul)]);
+
+        Assert.Empty(post.Controleer());
+    }
+
+    [Fact]
+    public void Een_openingsbalans_heeft_geen_btw_codes_nodig()
+    {
+        var post = new Journaalpost(Adm, Memoriaal, new DateOnly(2027, 1, 1), "Openingsbalans 2027", PostSoort.Openingsbalans);
+        post.Wijzig(Memoriaal, post.Datum, post.Omschrijving,
+            [new RegelInvoer(Voorbelasting, null, new Bedrag(182), Bedrag.Nul), new RegelInvoer(Crediteuren, null, Bedrag.Nul, new Bedrag(182))]);
+
+        Assert.Empty(post.Controleer());
+    }
+
     [Fact]
     public void Een_tegenboeking_neemt_de_btw_codes_over()
     {

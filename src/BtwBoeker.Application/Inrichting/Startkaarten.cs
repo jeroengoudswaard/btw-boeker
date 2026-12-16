@@ -4,6 +4,7 @@ using BtwBoeker.Application.Bijlagen;
 using BtwBoeker.Application.Boekhouding;
 using BtwBoeker.Application.Database;
 using BtwBoeker.Domain.Financien;
+using BtwBoeker.Domain.Financien.Btw;
 
 namespace BtwBoeker.Application.Inrichting;
 
@@ -11,6 +12,7 @@ namespace BtwBoeker.Application.Inrichting;
 public enum Startkaartsoort
 {
     Inrichting,
+    Btw,
     Bank,
     Concepten,
     Postvak,
@@ -26,7 +28,8 @@ public static class Startkaarten
 {
     /// <param name="drempel">Vanaf dit bedrag telt een boeking zonder bijlage mee; standaard <see cref="ZonderBon.StandaardDrempel"/>.</param>
     public static IReadOnlyList<Startkaart> Bepaal(
-        Inrichtingsstatus status, Startwizardvoortgang voortgang, BoekhoudingStand stand, DateOnly vandaag, Bedrag? drempel = null)
+        Inrichtingsstatus status, Startwizardvoortgang voortgang, BoekhoudingStand stand, DateOnly vandaag, Bedrag? drempel = null,
+        Btwtijdvaksoort tijdvaksoort = Btwtijdvaksoort.Kwartaal)
     {
         ArgumentNullException.ThrowIfNull(status);
         ArgumentNullException.ThrowIfNull(voortgang);
@@ -41,12 +44,13 @@ public static class Startkaarten
                 Tekst($"{klaar} van {stappen} stappen klaar"), "Startwizard openen"));
         }
 
+        VoegBtwToe(kaarten, stand, vandaag, tijdvaksoort);
         VoegToe(kaarten, Startkaartsoort.Bank, stand.Bankmutaties.Count(m => Bankoverzicht.Status(stand, m) == MutatieStatus.TeVerwerken),
             n => Enkelvoud(n, "banktransactie", "banktransacties") + " te verwerken", "Kies per transactie een rekening of maak een boekingsregel.", "Naar de bank");
         VoegToe(kaarten, Startkaartsoort.Concepten, stand.Posten.Count(p => !p.IsGeboekt),
-            n => Enkelvoud(n, "conceptpost", "conceptposten") + " te boeken", "Controleer de concepten en boek ze.", "Naar het journaal");
+            n => Enkelvoud(n, "concept", "concepten") + " te boeken", "Controleer de concepten en boek ze.", "Naar het journaal");
         VoegToe(kaarten, Startkaartsoort.Postvak, stand.Bijlagen.Count(b => b.IsInPostvak),
-            n => Enkelvoud(n, "bon", "bonnen") + " in het postvak", "Koppel de bonnen aan een post.", "Naar het postvak");
+            n => Enkelvoud(n, "bon", "bonnen") + " in het postvak", "Koppel de bonnen aan een boeking.", "Naar het postvak");
         var grens = drempel ?? ZonderBon.StandaardDrempel;
         VoegToe(kaarten, Startkaartsoort.ZonderBon, ZonderBon.Posten(stand, grens).Count,
             n => Enkelvoud(n, "boeking", "boekingen") + " zonder bon", $"Uitgaven of ontvangsten boven {grens} zonder bijlage.", "Bekijken");
@@ -69,7 +73,28 @@ public static class Startkaarten
         var voortgang = await sessie.Startwizard.LaadAsync(annulering).ConfigureAwait(false);
         var stand = await sessie.Boekhouding.LaadAsync(administratie.Soort, annulering).ConfigureAwait(false);
         var status = Inrichtingsstatus.Bepaal(stand);
-        return new Startgegevens(Bepaal(status, voortgang, stand, vandaag, new Bedrag(administratie.ZonderBonDrempel)), stand);
+        return new Startgegevens(Bepaal(status, voortgang, stand, vandaag, new Bedrag(administratie.ZonderBonDrempel), administratie.Btwtijdvaksoort), stand)
+        {
+            Plan = stand.IsIngericht ? Stappenplan.Bepaal(stand, administratie.Btwtijdvaksoort, vandaag) : null,
+        };
+    }
+
+    /// <summary>Besluit 51: de oudste aangifte die nog moet, met bedrag en uiterste datum; te laat krijgt een ⚠.</summary>
+    private static void VoegBtwToe(List<Startkaart> kaarten, BoekhoudingStand stand, DateOnly vandaag, Btwtijdvaksoort soort)
+    {
+        var open = Btwaangifterekenaar.OpenTijdvakken(stand, soort, vandaag);
+        if (open.Count == 0)
+        {
+            return;
+        }
+
+        var tijdvak = open[0];
+        var euro = Btwaangifterekenaar.Bereken(stand, tijdvak).TeBetalenEuro;
+        var datum = tijdvak.UiterlijkAangeven.ToString("d MMMM yyyy", CultureInfo.GetCultureInfo("nl-NL"));
+        kaarten.Add(new(Startkaartsoort.Btw, open.Count,
+            $"Btw {tijdvak.Naam}: € {Tekst($"{Math.Abs(euro)}")} {(euro < 0 ? "terug te vragen" : "te betalen")}",
+            tijdvak.UiterlijkAangeven < vandaag ? $"⚠ De uiterste datum was {datum}. Geef zo snel mogelijk aan." : $"Aangeven en betalen kan tot en met {datum}.",
+            "Naar de aangifte"));
     }
 
     private static void VoegToe(List<Startkaart> kaarten, Startkaartsoort soort, int aantal, Func<int, string> titel, string tekst, string knop)
@@ -87,4 +112,8 @@ public static class Startkaarten
 }
 
 /// <summary>De kaarten van Start plus de geladen boekhouding, zodat de kerncijfers niet opnieuw hoeven te laden.</summary>
-public sealed record Startgegevens(IReadOnlyList<Startkaart> Kaarten, BoekhoudingStand Boekhouding);
+public sealed record Startgegevens(IReadOnlyList<Startkaart> Kaarten, BoekhoudingStand Boekhouding)
+{
+    /// <summary>Het stappenplan (besluit 52), of <c>null</c> zolang de boekhouding niet is ingericht.</summary>
+    public Stappenplan? Plan { get; init; }
+}

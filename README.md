@@ -1,6 +1,8 @@
 # BTW-Boeker
 
-Windows-desktopapplicatie voor een eenvoudige financiële administratie met btw: dubbel boekhouden, bankafschriften (CAMT.053), relaties, bonnen als bijlage en rapporten, met als doel de btw-aangifte per maand voor te bereiden. Het eerste gebruik is de verhuur van een vakantiewoning.
+Windows-desktopapplicatie voor een eenvoudige financiële administratie met btw: dubbel boekhouden, bankafschriften (CAMT.053), relaties, bonnen als bijlage en rapporten, met als doel de btw-aangifte per kwartaal of per maand voor te bereiden. Het eerste gebruik is de verhuur van een vakantiewoning.
+
+Hoe u ermee werkt staat in de [handleiding](docs/HANDLEIDING.md); dezelfde tekst staat in de app onder F1.
 
 | Stap | Inhoud | Status |
 |------|--------|--------|

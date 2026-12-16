@@ -42,6 +42,27 @@ public sealed partial class InstellingenViewModel : PaginaViewModel, IPaginameld
 
     public override bool KanOpslaan => HeeftOnopgeslagenWijzigingen && Fout is null;
 
+    /// <summary>Besluit 51: aangifte per maand of per kwartaal; direct bewaard, de aangifte en Start volgen.</summary>
+    public Domain.Financien.Btw.Btwtijdvaksoort GekozenTijdvaksoort
+    {
+        get => _administratie.Btwtijdvaksoort;
+        set
+        {
+            if (value != _administratie.Btwtijdvaksoort)
+            {
+                _administratie.Model.WijzigBtwtijdvaksoort(value);
+                _ = BewaarTijdvaksoortAsync();
+            }
+        }
+    }
+
+    private async Task BewaarTijdvaksoortAsync()
+    {
+        await _repository.BewaarAsync(_administratie.Model);
+        _administratie.MeldBtwtijdvaksoort();
+        OnPropertyChanged(nameof(GekozenTijdvaksoort));
+    }
+
     /// <summary>Het naamveld verliest de focus of de gebruiker drukt op Enter.</summary>
     [RelayCommand]
     private async Task BevestigNaamAsync() => await BewaarAsync();

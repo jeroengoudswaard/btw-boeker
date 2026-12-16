@@ -189,5 +189,9 @@ public sealed class MigratieTests : IDisposable
         Assert.True(await KolomBestaatAsync(nieuw, "Journaalregels", "BtwSoort"));
         Assert.True(await KolomBestaatAsync(nieuw, "Journaalregels", "BtwPercentage"));
         Assert.True(await KolomBestaatAsync(nieuw, "Boekingsregels", "BtwPercentage")); // besluit 50, migratie BtwOpBoekingsregel
+
+        // Besluit 51, migratie BtwAangifte: een bestaande administratie geeft per kwartaal aan, tot de gebruiker iets anders kiest.
+        Assert.True(await TabelBestaatAsync(nieuw, "AangegevenTijdvakken"));
+        Assert.Equal(Domain.Financien.Btw.Btwtijdvaksoort.Kwartaal, (await nieuw.Administraties.SingleAsync(a => a.Id == 1)).Btwtijdvaksoort);
     }
 }

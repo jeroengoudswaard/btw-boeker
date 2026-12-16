@@ -19,10 +19,10 @@ public sealed class ShellSchilTests
 
     private static readonly string[] PlatteNavigatie =
     [
-        "Start", "Boekhouding.Journaal", "Boekhouding.Bank", "Boekhouding.Postvak", "Boekhouding.Rapporten", "Boekhouding.Meer", "Instellingen",
+        "Start", "Boekhouding.Btw", "Boekhouding.Journaal", "Boekhouding.Bank", "Boekhouding.Postvak", "Boekhouding.Rapporten", "Boekhouding.Meer", "Instellingen",
     ];
 
-    private static readonly string[] PlatteTitels = ["Start", "Journaal", "Bank", "Bonnen", "Rapporten", "Meer…", "Instellingen"];
+    private static readonly string[] PlatteTitels = ["Start", "Btw-aangifte", "Journaal", "Bank", "Bonnen", "Rapporten", "Meer…", "Instellingen"];
 
     private readonly FakeDatabaseBeheer _beheer = new();
     private readonly FakeDialoogService _dialogen = new();
