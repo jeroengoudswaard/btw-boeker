@@ -45,6 +45,18 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
 ### Opgelost
 - De btw-betaling aan de Belastingdienst en het afsluiten van een jaar met btw-saldo waren niet te boeken (ontstaan in fase 1 van de btw, niet uitgebracht).
 - De rol van een btw-rekening kan niet meer verhuizen als er al btw op staat.
+- **De 18 bevindingen uit de codereview van PR #16** (besluiten 59–61; alles ontstaan in de btw-fasen, niet uitgebracht).
+  - Nieuwe boeking: een zelf gekozen btw-tarief blijft staan, en een voorgesteld tarief verdwijnt bij een rekening waarvan de app het niet kent.
+  - Bonnen: zonder gelezen datum blijft de datum leeg. Alle btw-bedragen op de bon tellen mee, niet alleen het eerste artikel. Is maar een deel gelezen, dan vraagt de app of dat klopt.
+  - Boeking en bon worden in één keer bewaard, zodat opnieuw proberen geen dubbele boeking geeft.
+  - *Regel maken* neemt het gekozen btw-tarief over.
+  - Bank: herkent geld terug op een creditnota, stelt geen teruggedraaide nota's meer voor en herkent de btw-betaling ook als er later btw bij kwam.
+  - Een transactie van een paar cent met btw laat het inlezen niet meer mislukken, en *Dit is privé* werkt ook als de eerste privérekening niet meer actief is.
+  - *Concepten boeken* bewaart eerst wat openstaat. Opslaan gooit geen halve boekingsregel meer weg, en een nieuwe rekening is te bewaren terwijl een boeking nog niet af is.
+  - Zelf debet en credit invullen: een bedrag bij credit telt ook als er bij debet `0,00` staat.
+  - Btw-aangifte: een kwartaal waarvan al maanden zijn aangegeven, toont alleen de rest.
+  - Start: *Bankafschrift inlezen* is pas klaar als elke actieve bankrekening bij is.
+  - Auditfile: bevat het btw-bedrag zoals het is geboekt.
 
 ## [0.22.0] - 2026-11-19: Lijst en detail, acties volgens status, gewone taal en direct bewaren
 
