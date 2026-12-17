@@ -52,7 +52,7 @@ Elk featurevoorstel en elk stuk code wordt beoordeeld door deze rollen. Toon hun
 
 ## Waar staat wat
 
-- `docs/BESLUITEN.md`: alle besluiten (nu t/m 55). Zoek vóór een ontwerp de besluiten over het onderwerp op; nieuwe besluiten daar toevoegen.
+- `docs/BESLUITEN.md`: alle besluiten (nu t/m 58). Zoek vóór een ontwerp de besluiten over het onderwerp op; nieuwe besluiten daar toevoegen.
 - `docs/HISTORIE.md`: wat per versie en per stap is gebouwd, getest en uitgebracht, en de planning bij de start.
 - `docs/UX-REVIEW.md`: UX-review ronde 1 en de volgorde van ronde 2.
 - `docs/ARCHITECTUUR.md`, `docs/PUBLICEREN.md`, `README.md` (bouwen, testen, snelheidsmeting), `CHANGELOG.md`.
@@ -70,8 +70,10 @@ Elk featurevoorstel en elk stuk code wordt beoordeeld door deze rollen. Toon hun
 
 ## Huidige stand (bijwerken na elke sessie)
 
-- **Uitgebracht:** v0.22.0, UX-review ronde 2 stappen 3 t/m 6: lijst en detail, acties volgens status, gewone taal en direct bewaren (2026-11-19, na het zetten van de tag `v0.22.0`).
-- **Klaar, nog niet uitgebracht:** btw fasen B1 en B2 (besluiten 44–50, PR #16, nog niet gemerged) en, nog niet gecommit op branch `btw`: B3 (aangifte), eenvoudig boeken, B4 (btw op bonnen), hulp en de eenvoudsronde (besluiten 51–55). PR #16 niet mergen zonder deze wijzigingen: B1 blokkeerde de btw-betaling en de jaarafsluiting. Tests zonder UI 705/705 en UI 13/13.
-- **Volgende:** antwoord van de gebruiker op de open vragen (rekeningen voor een vakantiehuis bij een nieuwe administratie, besluit 28; *Eenvoudig* als standaard; B2b laten vervallen). Daarna de XAF-import (stap 2b, besluit 25, stash op branch `xaf-import`; de besluiten daar krijgen de volgende vrije nummers) met de gemengde betaalrekening (besluit 39), en facturen met sjablonen (F1–F5, deels overbodig door besluit 53).
+- **Uitgebracht:** v0.21.0 (2026-11-16); die staat op de website.
+- **In `main`, nog niet uitgebracht:** v0.22.0, UX-review ronde 2 stappen 3 t/m 6: lijst en detail, acties volgens status, gewone taal en direct bewaren, en het juiste bedrag van de bon (2026-11-19). De tag `v0.22.0` is nooit gezet.
+- **Op branch `btw` (PR #16), nog niet gemerged:** btw fasen B1 t/m B4, eenvoudig boeken, hulp en de eenvoudsronde (besluiten 44–55). Tests zonder UI 705/705 (2026-12-17); UI 13/13 (2026-12-16, daarna niet herhaald).
+- **Eerst:** de codereview van PR #16 (2026-12-17) gaf 18 bevindingen; ze staan in de tekst van PR #16. Pas mergen als de gebruiker heeft beslist wat ervan wordt opgelost.
+- **Volgende:** ontwerpen ter goedkeuring voor de rekeningen van een nieuwe administratie (besluit 56), *Eenvoudig* als standaard (57) en de verblijfsperiode B2b (58). Daarna de XAF-import (stap 2b, besluit 25, stash op branch `xaf-import`; de besluiten daar krijgen de volgende vrije nummers) met de gemengde betaalrekening (besluit 39), en facturen met sjablonen (F1–F5, deels overbodig door besluit 53).
 - **Nagaan:** de app sloot één keer in Eenvoudig niet binnen de tijd af na het rondkijken, en op 2026-11-18 één keer na `Tellers_en_bankkeuze_volgen_het_regels_toepassen` (de twee volgende UI-tests faalden daardoor mee; los groen); snelheidsmeting en schermafbeeldingen faalden één keer samen in één run.
 - **Later:** Linux via Blazor Server lokaal (besluit 29), eerst een ontwerp.
