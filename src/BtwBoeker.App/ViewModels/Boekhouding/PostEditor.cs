@@ -75,9 +75,10 @@ public sealed partial class PostRegelEditor : ObservableObject
     public IReadOnlyList<BtwKeuze> Btwkeuzes => Keuzes(GekozenRekening);
 
     /// <summary>Het ingevoerde bedrag, aan de kant waar het staat.</summary>
-    private Bedrag Ingevoerd => Lees(Debettekst) ?? Lees(Credittekst) ?? Bedrag.Nul;
+    private Bedrag Ingevoerd => Lees(IsDebet ? Debettekst : Credittekst) ?? Bedrag.Nul;
 
-    private bool IsDebet => !string.IsNullOrWhiteSpace(Debettekst);
+    /// <summary>Een nul telt niet als ingevuld.</summary>
+    private bool IsDebet => Lees(Debettekst) is { Centen: > 0 };
 
     /// <summary>Een regel waarbij de app een btw-regel maakt (niet een regel op de btw-rekening zelf, niet 0 %).</summary>
     public bool IsBtwRegel => GekozenBtw.Code.HeeftBtw && GekozenBtw.Code.Percentage > 0 && !IsOpBtwrekening;

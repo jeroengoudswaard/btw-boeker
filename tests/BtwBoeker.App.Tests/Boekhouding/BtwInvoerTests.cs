@@ -60,6 +60,23 @@ public sealed class BtwInvoerTests : IDisposable
         return vm.Editor;
     }
 
+    /// <summary>Een nul in de andere kolom is geen bedrag: de regel hoort bij de kant waar wel iets staat.</summary>
+    [Theory]
+    [InlineData("0,00", "12,10", 0, 1210)]
+    [InlineData("0", "12,10", 0, 1210)]
+    [InlineData("12,10", "0,00", 1210, 0)]
+    public async Task Een_nul_in_de_andere_kolom_telt_niet(string debet, string credit, long verwachtDebet, long verwachtCredit)
+    {
+        var editor = await NieuwAsync(await OpenMetBtwrekeningenAsync());
+
+        var regel = Regel(editor, 0, 4115, debet, credit, "21 % incl.");
+
+        Assert.Null(regel.Fout);
+        Assert.Equal((verwachtDebet, verwachtCredit), (regel.Debet.Centen, regel.Credit.Centen));
+        Assert.Equal(210, regel.BtwBedrag.Centen);
+        Assert.All(regel.NaarInvoer(), r => Assert.Equal(verwachtDebet > 0, r.Debet.Centen > 0));
+    }
+
     [Fact]
     public async Task De_keuzes_volgen_de_kant_van_de_rekening()
     {

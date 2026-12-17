@@ -212,6 +212,13 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
                     RekeningRol.Prive => (650, "Privé"),
                     _ => throw new ArgumentOutOfRangeException(nameof(rollen), rol, "Voor deze rol maakt de app geen rekening."),
                 };
+                // Een rol hoort bij één rekening, dus een inactieve voorganger geeft hem af. Niet bij btw: daar bepaalt de rol ook
+                // voor oude boekingen wat een btw-bedrag is.
+                foreach (var inactief in stand.Rekeningen.Where(r => r.Rol == rol && rol is not (RekeningRol.TeBetalenBtw or RekeningRol.Voorbelasting)))
+                {
+                    inactief.WijzigRol(RekeningRol.Geen);
+                }
+
                 if (stand.Rekeningen.FirstOrDefault(r => r.IsActief && r.Soort == RekeningSoort.Balans && r.Rol == RekeningRol.Geen
                         && string.Equals(r.Naam, naam, StringComparison.OrdinalIgnoreCase)) is { } bestaand)
                 {

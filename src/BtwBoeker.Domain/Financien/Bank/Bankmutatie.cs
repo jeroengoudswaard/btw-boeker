@@ -144,7 +144,10 @@ public sealed class Bankmutatie
             ArgumentNullException.ThrowIfNull(btwrekening);
             var bedragen = Btw.BtwBerekening.Bereken(Bedrag, code.Percentage, bedragInclusiefBtw: true);
             regels.Add(Kant(tegenrekening, bedragen.Grondslag, bankzijde: false, code));
-            regels.Add(Kant(btwrekening, bedragen.Btw, bankzijde: false, code));
+            if (bedragen.Btw != Bedrag.Nul) // bij een paar cent
+            {
+                regels.Add(Kant(btwrekening, bedragen.Btw, bankzijde: false, code));
+            }
         }
         else
         {
