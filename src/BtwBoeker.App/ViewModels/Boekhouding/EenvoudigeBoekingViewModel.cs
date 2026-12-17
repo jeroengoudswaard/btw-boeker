@@ -12,8 +12,25 @@ namespace BtwBoeker.App.ViewModels.Boekhouding;
 /// <summary>Kosten die van een inkomst zijn ingehouden, zoals commissie of schoonmaak.</summary>
 public sealed partial class InhoudingRegel(BoekhoudingStand stand) : ObservableObject
 {
-    public IReadOnlyList<Grootboekrekening> Rekeningen { get; } =
+    private BoekhoudingStand _stand = stand;
+
+    public IReadOnlyList<Grootboekrekening> Rekeningen { get; private set; } = Kosten(stand);
+
+    private static List<Grootboekrekening> Kosten(BoekhoudingStand stand) =>
         [.. stand.Rekeningen.Where(r => r.IsActief && r.Soort == RekeningSoort.Resultaat && r.Kant != ResultaatKant.Baten).OrderBy(r => r.Nummer)];
+
+    /// <summary>Na opnieuw laden: de actuele rekeningen, met dezelfde keuzes.</summary>
+    internal void Vernieuw(BoekhoudingStand stand)
+    {
+        var (rekening, tarief, isEigen) = (GekozenRekening?.Id, GekozenBtwtarief, _isEigenTarief);
+        _stand = stand;
+        Rekeningen = Kosten(stand);
+        OnPropertyChanged(nameof(Rekeningen));
+        _isEigenTarief = true; // het tarief staat even vast
+        GekozenRekening = Rekeningen.FirstOrDefault(r => r.Id == rekening);
+        GekozenBtwtarief = tarief;
+        _isEigenTarief = isEigen;
+    }
 
     [ObservableProperty]
     public partial string Bedragtekst { get; set; } = string.Empty;
@@ -45,7 +62,7 @@ public sealed partial class InhoudingRegel(BoekhoudingStand stand) : ObservableO
         }
 
         _isVoorstel = true;
-        GekozenBtwtarief = value is not null && Btwgewoonte.Voor(stand, value) is { IsBekend: true } gewoonte
+        GekozenBtwtarief = value is not null && Btwgewoonte.Voor(_stand, value) is { IsBekend: true } gewoonte
             ? BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == gewoonte.Percentage)
             : null;
         _isVoorstel = false;
@@ -58,7 +75,7 @@ public sealed partial class InhoudingRegel(BoekhoudingStand stand) : ObservableO
 /// </summary>
 public sealed partial class EenvoudigeBoekingViewModel : ObservableObject
 {
-    private readonly BoekhoudingStand _stand;
+    private BoekhoudingStand _stand;
     private readonly IReadOnlyList<(int Percentage, long Btw)> _btwVanBon;
     private IReadOnlyList<Btwdeel> _delenVanBon = [];
     private readonly string _beginstand;
@@ -343,6 +360,27 @@ public sealed partial class EenvoudigeBoekingViewModel : ObservableObject
             : GekozenRekening is { } rekening ? Btwgewoonte.Voor(_stand, rekening)
             : (false, null);
         ZetVoorstel(isBekend, percentage);
+    }
+
+    /// <summary>
+    /// Na opnieuw laden: de actuele rekeningen, zodat een net gemaakte rekening te kiezen is. Wat is ingevuld blijft staan. Eerst de
+    /// lijst en dan de keuze, want een keuzelijst wist een keuze die niet in de lijst staat.
+    /// </summary>
+    internal void Vernieuw(BoekhoudingStand stand)
+    {
+        var (rekening, tarief, isEigen) = (GekozenRekening?.Id, GekozenBtwtarief, _isEigenTarief);
+        _stand = stand;
+        OnPropertyChanged(nameof(Rekeningen));
+        _isEigenTarief = true; // het tarief staat even vast
+        GekozenRekening = Rekeningen.FirstOrDefault(r => r.Id == rekening);
+        GekozenBtwtarief = tarief;
+        _isEigenTarief = isEigen;
+        foreach (var inhouding in Inhoudingen)
+        {
+            inhouding.Vernieuw(stand);
+        }
+
+        Meld();
     }
 
     private void Meld()

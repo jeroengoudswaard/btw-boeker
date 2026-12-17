@@ -308,6 +308,137 @@ public sealed class EenvoudigeFlowTests : IDisposable
         Assert.Equal(0, vm.AantalConceptAlleRekeningen);
     }
 
+    // ---- Opslaan terwijl er iets open staat --------------------------------------------------------
+
+    private async Task<BoekhoudingViewModel> OpenMetConceptAsync()
+    {
+        var vm = await _omgeving.OpenIngerichtAsync();
+        var boeking = await NieuwAsync(vm);
+        (boeking.Bedragtekst, boeking.Omschrijving, boeking.GekozenRekening, boeking.GekozenBtwtarief, boeking.Betaald) =
+            ("10,00", "Energie", boeking.Rekeningen[0], Tarief("Geen btw"), Betaalwijze.Prive);
+        await vm.BewaarBoekingCommand.ExecuteAsync(null);
+        vm.GeselecteerdePost = vm.Posten.Single(p => p.Omschrijving == "Energie");
+        return vm;
+    }
+
+    /// <summary>Een geboekte boeking is onveranderlijk: boek dus nooit een oudere versie dan wat er op het scherm staat.</summary>
+    [Fact]
+    public async Task Concepten_boeken_bewaart_eerst_de_open_wijziging()
+    {
+        var vm = await OpenMetConceptAsync();
+        vm.Editor!.Regels[0].Debettekst = "25,00";
+        vm.Editor.Regels[1].Credittekst = "25,00";
+        Assert.True(vm.Editor.IsGewijzigd);
+
+        await vm.ConceptenBoekenCommand.ExecuteAsync(null);
+
+        Assert.Contains("eerst bewaard", _omgeving.Dialogen.Bevestigingsvragen[^1], StringComparison.Ordinal);
+        var post = (await StandAsync()).Posten.Single(p => p.Omschrijving == "Energie");
+        Assert.True(post.IsGeboekt);
+        Assert.Equal(2500, post.TotaalDebet.Centen);
+    }
+
+    [Fact]
+    public async Task Concepten_boeken_boekt_niets_als_de_open_boeking_niet_klopt()
+    {
+        var vm = await OpenMetConceptAsync();
+        var editor = vm.Editor!;
+        editor.Regels[0].Debettekst = "25,00";
+
+        await vm.ConceptenBoekenCommand.ExecuteAsync(null);
+
+        Assert.False((await StandAsync()).Posten.Single(p => p.Omschrijving == "Energie").IsGeboekt);
+        Assert.Same(editor, vm.Editor);
+        Assert.Contains("Debet en credit verschillen", vm.Foutmelding, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Concepten_boeken_neemt_de_boeking_die_u_invult_mee()
+    {
+        var vm = await OpenMetConceptAsync();
+        var boeking = await NieuwAsync(vm);
+        (boeking.Bedragtekst, boeking.Omschrijving) = ("12,00", "Tweede");
+        await vm.ConceptenBoekenCommand.ExecuteAsync(null);
+        Assert.Same(boeking, vm.EenvoudigeBoeking);
+        Assert.Contains("Kies waar het voor was.", vm.Foutmelding, StringComparison.Ordinal);
+        Assert.DoesNotContain((await StandAsync()).Posten, p => p.Omschrijving == "Energie" && p.IsGeboekt);
+
+        (boeking.GekozenRekening, boeking.GekozenBtwtarief) = (boeking.Rekeningen[0], Tarief("Geen btw"));
+        await vm.ConceptenBoekenCommand.ExecuteAsync(null);
+
+        Assert.All((await StandAsync()).Posten.Where(p => p.Omschrijving is "Energie" or "Tweede"), p => Assert.True(p.IsGeboekt));
+        Assert.Single((await StandAsync()).Posten, p => p.Omschrijving == "Tweede");
+    }
+
+    [Fact]
+    public async Task Een_halve_boekingsregel_overleeft_het_bewaren_van_een_boeking()
+    {
+        var vm = await _omgeving.OpenIngerichtAsync();
+        vm.NieuweRegelCommand.Execute(null);
+        vm.Boekingsregels.Single().NaamBevat = "energie"; // nog zonder rekening
+        vm.Subtab = BoekhoudingSubtab.Journaal;
+        var boeking = await NieuwAsync(vm);
+        (boeking.Bedragtekst, boeking.Omschrijving, boeking.GekozenRekening, boeking.GekozenBtwtarief) = ("10,00", "Energie", boeking.Rekeningen[0], Tarief("Geen btw"));
+
+        Assert.False(await vm.BewaarAsync());
+
+        Assert.Equal("energie", Assert.Single(vm.Boekingsregels).NaamBevat);
+        Assert.NotNull(vm.Waarschuwing);
+        Assert.Single((await StandAsync()).Posten, p => p.Omschrijving == "Energie");
+    }
+
+    private static void VulRekening(BoekhoudingViewModel vm, int nummer, string naam, RekeningSoort soort, RekeningRol rol)
+    {
+        vm.NieuweRekeningCommand.Execute(null);
+        var rekening = vm.Rekeningen.Single(r => r.IsNieuw);
+        (rekening.Nummertekst, rekening.Naam, rekening.Soort, rekening.Rol) = (nummer.ToString(System.Globalization.CultureInfo.InvariantCulture), naam, soort, rol);
+    }
+
+    /// <summary>Wie merkt dat er een rekening ontbreekt, kan die maken zonder de boeking kwijt te raken.</summary>
+    [Fact]
+    public async Task Een_nieuwe_rekening_bewaren_met_een_onvolledige_boeking_open()
+    {
+        var vm = await _omgeving.OpenIngerichtAsync();
+        var boeking = await NieuwAsync(vm);
+        boeking.Bedragtekst = "10,00";
+        Assert.False(vm.KanOpslaan); // alleen een halve boeking: niets te bewaren
+        VulRekening(vm, 4300, "Verzekering", RekeningSoort.Resultaat, RekeningRol.Geen);
+
+        Assert.True(vm.KanOpslaan);
+        Assert.False(await vm.BewaarAsync()); // de boeking is nog niet bewaard
+
+        Assert.Contains("Kies waar het voor was.", vm.Waarschuwing, StringComparison.Ordinal);
+        Assert.Same(boeking, vm.EenvoudigeBoeking);
+        Assert.Equal("10,00", boeking.Bedragtekst);
+        Assert.Equal([4115, 4300], boeking.Rekeningen.Select(r => r.Nummer));
+        (boeking.GekozenRekening, boeking.GekozenBtwtarief, boeking.Omschrijving) = (boeking.Rekeningen[1], Tarief("Geen btw"), "Polis");
+        await vm.BewaarBoekingCommand.ExecuteAsync(null);
+        Assert.Contains((await StandAsync()).Posten, p => p.Omschrijving == "Polis");
+    }
+
+    [Fact]
+    public async Task Een_ontbrekende_btwrekening_is_te_maken_vanuit_de_posteditor()
+    {
+        var vm = await _omgeving.OpenIngerichtAsync();
+        vm.NieuwePostCommand.Execute(null);
+        var regel = vm.Editor!.Regels[0];
+        vm.Editor.Omschrijving = "Energie";
+        regel.GekozenRekening = vm.Editor.Rekeningen.Single(r => r.Nummer == 4115);
+        (regel.Debettekst, regel.GekozenBtw) = ("12,10", regel.Btwkeuzes.Single(k => k.Tekst == "21 % incl."));
+        Assert.Equal("Voorbelasting", regel.OntbrekendeRol);
+        VulRekening(vm, 1520, "Voorbelasting", RekeningSoort.Balans, RekeningRol.Voorbelasting);
+
+        Assert.True(vm.KanOpslaan);
+        Assert.False(await vm.BewaarAsync());
+
+        var editor = vm.Editor!;
+        Assert.True(editor.IsGewijzigd);
+        Assert.Equal(("Energie", "12,10", "21 % incl."), (editor.Omschrijving, editor.Regels[0].Debettekst, editor.Regels[0].GekozenBtw.Tekst));
+        Assert.Null(editor.Regels[0].Fout);
+        Assert.Contains(editor.Regels[0].GekozenRekening!, editor.Regels[0].Rekeningen);
+        Assert.Equal(210, editor.Regels[0].BtwBedrag.Centen);
+    }
+
     // ---- Bonnen (besluit 53) -------------------------------------------------------------------------
 
     private async Task<BoekhoudingViewModel> OpenMetBonAsync(string tekst)

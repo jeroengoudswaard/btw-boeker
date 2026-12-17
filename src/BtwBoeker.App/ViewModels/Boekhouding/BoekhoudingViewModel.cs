@@ -263,14 +263,18 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
     public override bool HeeftOnopgeslagenWijzigingen =>
         Editor?.IsGewijzigd == true || EenvoudigeBoeking?.IsGewijzigd == true || Rekeningen.Any(r => r.IsGewijzigd) || Boekingsregels.Any(r => r.IsGewijzigd) || RelatiesGewijzigd;
 
-    /// <summary>Een halve boekingsregel blokkeert de rest niet; hij blijft staan tot hij klopt.</summary>
+    /// <summary>De boeking die nu openstaat en nog niet kan worden bewaard, met de reden; anders <c>null</c>.</summary>
+    private string? OnvolledigeBoeking =>
+        Editor is { IsGewijzigd: true } editor && editor.Fouten.Count > 0 ? editor.Fouten[0]
+        : EenvoudigeBoeking is { IsGewijzigd: true } boeking ? boeking.Fout
+        : null;
+
+    /// <summary>Een halve boekingsregel of boeking blokkeert de rest niet; die blijft staan tot hij klopt.</summary>
     private bool HeeftBewaarbareWijzigingen =>
-        Editor?.IsGewijzigd == true || EenvoudigeBoeking?.IsGewijzigd == true || Rekeningen.Any(r => r.IsGewijzigd) || Boekingsregels.Any(r => r.IsGewijzigd && r.Fout is null) || RelatiesGewijzigd;
+        ((Editor?.IsGewijzigd == true || EenvoudigeBoeking?.IsGewijzigd == true) && OnvolledigeBoeking is null) || Rekeningen.Any(r => r.IsGewijzigd) || Boekingsregels.Any(r => r.IsGewijzigd && r.Fout is null) || RelatiesGewijzigd;
 
     public override bool KanOpslaan =>
         HeeftBewaarbareWijzigingen && !IsBezig
-        && (Editor is not { IsGewijzigd: true } || Editor.Fouten.Count == 0)
-        && EenvoudigeBoeking is not { IsGewijzigd: true, KanBewaren: false }
         && Rekeningen.Where(r => r.IsGewijzigd).All(r => r.Fout is null)
         && RelatiesGeldig;
 
@@ -290,7 +294,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
 
     /// <summary>
     /// Ctrl+S: het concept en gewijzigde rekeningen opslaan. Onwaar als er iets niet is opgeslagen, zoals een halve boekingsregel
-    ///: zo kan de pagina niet ongemerkt worden gesloten.
+    /// of een boeking die nog niet af is: zo kan de pagina niet ongemerkt worden gesloten.
     /// </summary>
     public override async Task<bool> BewaarAsync()
     {
@@ -310,34 +314,54 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
 
             var regelsBewaard = await BewaarRegelsAsync();
             await BewaarRelatiesAsync();
+            // Eerst vastleggen wat nog niet af is: elke keer laden vervangt de regels en de editor.
+            _halveRegels = [.. Boekingsregels.Where(r => r.IsGewijzigd && r.Fout is not null)];
+            var aantalHalf = _halveRegels.Count;
+            var isOnvolledig = OnvolledigeBoeking is not null;
+            var halveEditor = isOnvolledig && Editor is { IsGewijzigd: true } ? Editor : null;
             Guid? selectie = Editor?.Id;
-            if (Editor is { IsGewijzigd: true } editor)
+            if (Editor is { IsGewijzigd: true } editor && !isOnvolledig)
             {
                 selectie = await _dienst.BewaarConceptAsync(Soort, editor.Invoer);
             }
 
-            if (EenvoudigeBoeking is { IsGewijzigd: true })
+            string? zonderBon = null;
+            if (EenvoudigeBoeking is { IsGewijzigd: true } && !isOnvolledig)
             {
-                await BewaarBoekingZonderMeldingAsync();
+                zonderBon = await BewaarBoekingZonderMeldingAsync();
             }
 
             Foutmelding = null;
-            _halveRegels = [.. Boekingsregels.Where(r => r.IsGewijzigd && r.Fout is not null)];
-            var aantalHalf = _halveRegels.Count;
             if (regelsBewaard > 0 && _stand is not null && _stand.Bankmutaties.Count > 0)
             {
                 await Bankdienst.PasRegelsToeAsync(Soort); // besluit 38: regels toepassen gaat vanzelf
             }
 
             await LaadAsync(selectie);
-            if (aantalHalf == 0)
+            if (halveEditor is not null)
             {
-                return true;
+                HerstelEditor(halveEditor);
             }
 
-            Waarschuwing = string.Format(CultureInfo.CurrentCulture, Woorden["Melding.RegelsNietOpgeslagen"],
-                Woorden.Aantal(aantalHalf, "Boekingsregel.Enkelvoud", "Boekingsregel.Meervoud"));
-            return false;
+            List<string> meldingen = [];
+            if (zonderBon is not null)
+            {
+                meldingen.Add(zonderBon);
+            }
+
+            if (aantalHalf > 0)
+            {
+                meldingen.Add(string.Format(CultureInfo.CurrentCulture, Woorden["Melding.RegelsNietOpgeslagen"],
+                    Woorden.Aantal(aantalHalf, "Boekingsregel.Enkelvoud", "Boekingsregel.Meervoud")));
+            }
+
+            if (OnvolledigeBoeking is { } reden)
+            {
+                meldingen.Add($"Opgeslagen; de boeking die openstaat nog niet: {reden}");
+            }
+
+            Waarschuwing = meldingen.Count > 0 ? string.Join(" ", meldingen) : null;
+            return aantalHalf == 0 && !isOnvolledig;
         }
         catch (Exception ex) when (ex is ArgumentException or InvalidOperationException)
         {
@@ -425,6 +449,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         LaadRelaties();
         LaadBijlagen();
         Btw.Laad(_stand);
+        EenvoudigeBoeking?.Vernieuw(_stand);
     }
 
     private void PasPostfilterToe(Guid? selectie)
@@ -694,6 +719,14 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         var editor = new PostEditor(post, dagboeken, actieveRekeningen, Vandaag);
         KoppelEditor(editor);
         Editor = editor;
+    }
+
+    /// <summary>Zet een boeking die nog niet af is terug na het laden, met de actuele rekeningen in de keuzelijsten.</summary>
+    private void HerstelEditor(PostEditor half)
+    {
+        var post = _stand!.Posten.FirstOrDefault(p => p.Id == half.Id);
+        ToonEditor(post, nieuw: post is null);
+        Editor!.NeemOver(half);
     }
 
     private void KoppelEditor(PostEditor? editor)
