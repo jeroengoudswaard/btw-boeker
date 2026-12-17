@@ -19,6 +19,8 @@
                 <TextBlock Text="{Binding Totaaltitel}" Style="{StaticResource Toelichting}" />
                 <TextBlock Text="{Binding Totaaltekst}" FontSize="32" FontWeight="SemiBold" AutomationProperties.AutomationId="BtwTotaal" />
                 <TextBlock Text="{Binding Termijntekst}" TextWrapping="Wrap" AutomationProperties.AutomationId="BtwTermijn" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding Eerdertekst}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.AutomationId="BtwEerder"
+                           Visibility="{Binding Eerdertekst, Converter={StaticResource NietNullNaarZichtbaar}}" />
                 <TextBlock Text="{Binding Nagekomentekst}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.AutomationId="BtwNagekomen"
                            Visibility="{Binding Nagekomentekst, Converter={StaticResource NietNullNaarZichtbaar}}" />
 
@@ -78,7 +80,7 @@
                 <Button Content="_Markeer als aangegeven" ContentTemplate="{StaticResource Toegangstekst}" Style="{DynamicResource AccentButtonStyle}" HorizontalAlignment="Left"
                         Command="{Binding MarkeerCommand}" Visibility="{Binding KanMarkeren, Converter={StaticResource BoolNaarZichtbaar}}" ToolTip="Doe dit nadat u de aangifte heeft verstuurd. De app onthoudt de bedragen en waarschuwt als er later nog btw bij komt." AutomationProperties.AutomationId="BtwMarkeren" />
                 <Button Content="Toch nog niet aangegeven" Style="{StaticResource Linkknop}" HorizontalAlignment="Left"
-                        Command="{Binding HeropenCommand}" Visibility="{Binding IsAangegeven, Converter={StaticResource BoolNaarZichtbaar}}" ToolTip="Haalt de markering weg; aan uw boekingen verandert niets" AutomationProperties.AutomationId="BtwHeropenen" />
+                        Command="{Binding HeropenCommand}" Visibility="{Binding KanHeropenen, Converter={StaticResource BoolNaarZichtbaar}}" ToolTip="Haalt de markering weg; aan uw boekingen verandert niets" AutomationProperties.AutomationId="BtwHeropenen" />
             </StackPanel>
         </StackPanel>
     </ScrollViewer>

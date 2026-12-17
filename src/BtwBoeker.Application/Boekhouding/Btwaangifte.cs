@@ -35,10 +35,16 @@ public sealed record Btwaangifte(
 
     public long TeBetalenEuro => VerschuldigdEuro - VoorbelastingEuro;
 
-    public bool IsAangegeven => Aangegeven is not null;
+    /// <summary>Besluit 59: aangiften van de andere soort in deze periode, zoals de maanden van voor het wisselen naar kwartaal.</summary>
+    public IReadOnlyList<Btwtijdvak> Eerder { get; init; } = [];
+
+    /// <summary>Zelf niet gemarkeerd, maar met <see cref="Eerder"/> helemaal aangegeven. De bedragen zijn dan die van het hele tijdvak.</summary>
+    public bool IsGedekt { get; init; }
+
+    public bool IsAangegeven => Aangegeven is not null || IsGedekt;
 
     /// <summary>Btw die na het markeren in dit tijdvak is geboekt; positief is nog bij te betalen.</summary>
-    public long Nagekomen => Aangegeven is { } a ? TeBetalen - a.TeBetalen : 0;
+    public long Nagekomen { get; init; }
 
     internal static long Naarbeneden(long centen) => (long)Math.Floor(centen / 100m);
 }
@@ -48,7 +54,11 @@ public static class Btwaangifterekenaar
     public static Btwaangifte Bereken(BoekhoudingStand stand, Btwtijdvak tijdvak)
     {
         ArgumentNullException.ThrowIfNull(stand);
-        var regels = stand.Posten.Where(p => p.IsGeboekt && tijdvak.Bevat(p.Datum)).SelectMany(p => p.Regels).Where(r => r.Btw.HeeftBtw).ToList();
+        var eigen = stand.AangegevenTijdvakken.FirstOrDefault(a => a.Tijdvak == tijdvak);
+        var eerder = eigen is not null && tijdvak.Soort == Btwtijdvaksoort.Maand ? []
+            : stand.AangegevenTijdvakken.Where(a => a.Soort != tijdvak.Soort && a.Van <= tijdvak.Tot && a.Tijdvak.Tot >= tijdvak.Van).OrderBy(a => a.Van).ToList();
+        var isGedekt = eigen is null && IsGedekt(stand, tijdvak);
+        var regels = Btwregels(stand, tijdvak, zonderMaanden: !isGedekt);
 
         // Omzet en verschuldigde btw staan credit, voorbelasting debet; een creditnota staat andersom en telt dus negatief.
         Btwrubriek Rubriek(string code, string naam, BtwSoort soort, int percentage)
@@ -69,8 +79,24 @@ public static class Btwaangifterekenaar
             stand.Posten.Count(p => !p.IsGeboekt && tijdvak.Bevat(p.Datum)),
             stand.Bankmutaties.Count(m => tijdvak.Bevat(m.Boekdatum) && Bank.Bankoverzicht.Status(stand, m) == Bank.MutatieStatus.TeVerwerken),
             stand.Bijlagen.Count(b => b.IsInPostvak),
-            stand.AangegevenTijdvakken.FirstOrDefault(a => a.Tijdvak == tijdvak));
+            eigen)
+        {
+            Eerder = [.. eerder.Select(a => a.Tijdvak)],
+            IsGedekt = isGedekt,
+            Nagekomen = eerder.Append(eigen).OfType<AangegevenTijdvak>().Sum(a => TeBetalen(Btwregels(stand, a.Tijdvak, zonderMaanden: true)) - a.TeBetalen),
+        };
     }
+
+    /// <summary>De geboekte btw-regels van een tijdvak; van een kwartaal eventueel zonder de maanden die al apart zijn aangegeven.</summary>
+    private static List<Journaalregel> Btwregels(BoekhoudingStand stand, Btwtijdvak tijdvak, bool zonderMaanden)
+    {
+        var maanden = zonderMaanden && tijdvak.Soort == Btwtijdvaksoort.Kwartaal
+            ? stand.AangegevenTijdvakken.Where(a => a.Soort == Btwtijdvaksoort.Maand).Select(a => a.Tijdvak).ToList() : [];
+        return [.. stand.Posten.Where(p => p.IsGeboekt && tijdvak.Bevat(p.Datum) && !maanden.Exists(m => m.Bevat(p.Datum)))
+            .SelectMany(p => p.Regels).Where(r => r.Btw.HeeftBtw)];
+    }
+
+    private static long TeBetalen(IEnumerable<Journaalregel> regels) => -regels.Where(r => r.IsBtwBedrag).Sum(r => r.Saldo);
 
     /// <summary>
     /// De voorbije tijdvakken die nog niet zijn aangegeven, oudste eerst, vanaf de eerste btw (ook in een concept, want
@@ -99,6 +125,17 @@ public static class Btwaangifterekenaar
     }
 
     /// <summary>Elke maand van het tijdvak is aangegeven, ook als dat toen per maand (of per kwartaal) ging.</summary>
-    private static bool IsGedekt(BoekhoudingStand stand, Btwtijdvak tijdvak) =>
-        Enumerable.Range(0, (int)tijdvak.Soort).All(m => stand.AangegevenTijdvakken.Any(a => a.Tijdvak.Bevat(tijdvak.Van.AddMonths(m))));
+    public static bool IsGedekt(BoekhoudingStand stand, Btwtijdvak tijdvak)
+    {
+        ArgumentNullException.ThrowIfNull(stand);
+        return Enumerable.Range(0, (int)tijdvak.Soort).All(m => stand.AangegevenTijdvakken.Any(a => a.Tijdvak.Bevat(tijdvak.Van.AddMonths(m))));
+    }
+
+    /// <summary>"oktober 2026 en november 2026".</summary>
+    public static string Namen(IReadOnlyList<Btwtijdvak> tijdvakken)
+    {
+        ArgumentNullException.ThrowIfNull(tijdvakken);
+        return tijdvakken.Count < 2 ? string.Concat(tijdvakken.Select(t => t.Naam))
+            : string.Join(", ", tijdvakken.SkipLast(1).Select(t => t.Naam)) + " en " + tijdvakken[^1].Naam;
+    }
 }

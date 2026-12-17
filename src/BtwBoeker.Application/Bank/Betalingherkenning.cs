@@ -74,7 +74,7 @@ public static class Betalingherkenning
 
         var gezocht = mutatie.IsBij ? -mutatie.Bedrag.Centen : mutatie.Bedrag.Centen;
         var betaald = Geldig(stand).Count(p => p.Regels.All(r => !r.Btw.HeeftBtw) && Saldo(p, tegen) == gezocht);
-        return stand.AangegevenTijdvakken.Where(a => Btwaangifterekenaar.Bereken(stand, a.Tijdvak).TeBetalenEuro * 100 == gezocht)
+        return stand.AangegevenTijdvakken.Where(a => (a.TeBetalenEuro ?? Btwaangifterekenaar.Bereken(stand, a.Tijdvak).TeBetalenEuro) * 100 == gezocht)
             .OrderBy(a => a.Van).Skip(betaald).Where(a => IsDichtbij(a.Tijdvak.Tot, mutatie))
             .Select(a => new Betalingvoorstel($"btw {a.Tijdvak.Naam}", a.Tijdvak.Tot, tegen)).FirstOrDefault();
     }

@@ -115,7 +115,8 @@ public sealed class BoekhoudingOpslagTests : IAsyncLifetime, IDisposable
 
         await _dienst.MarkeerAangegevenAsync(Adm, tijdvak);
         await _dienst.MarkeerAangegevenAsync(Adm, tijdvak); // opnieuw markeren vervangt
-        Assert.Equal(tijdvak, Assert.Single((await _dienst.LaadAsync(Adm)).AangegevenTijdvakken).Tijdvak);
+        var aangegeven = Assert.Single((await _dienst.LaadAsync(Adm)).AangegevenTijdvakken);
+        Assert.Equal((tijdvak, 0L), (aangegeven.Tijdvak, aangegeven.TeBetalenEuro));
 
         await _dienst.HeropenAangifteAsync(Adm, tijdvak);
         Assert.Empty((await _dienst.LaadAsync(Adm)).AangegevenTijdvakken);

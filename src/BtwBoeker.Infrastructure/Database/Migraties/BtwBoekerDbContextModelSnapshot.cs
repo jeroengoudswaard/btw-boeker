@@ -586,6 +586,9 @@ namespace BtwBoeker.Infrastructure.Database.Migraties
                     b.Property<long>("TeBetalen")
                         .HasColumnType("INTEGER");
 
+                    b.Property<long?>("TeBetalenEuro")
+                        .HasColumnType("INTEGER");
+
                     b.Property<DateOnly>("Van")
                         .HasColumnType("TEXT");
 

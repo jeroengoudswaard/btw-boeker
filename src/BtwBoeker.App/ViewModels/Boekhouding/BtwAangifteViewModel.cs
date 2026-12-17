@@ -63,7 +63,7 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
     [ObservableProperty]
     [NotifyPropertyChangedFor(
         nameof(Regels), nameof(Controlepunten), nameof(IsAllesVerwerkt), nameof(Totaaltitel), nameof(Totaaltekst), nameof(Termijntekst), nameof(Nagekomentekst),
-        nameof(IsAangegeven), nameof(KanMarkeren), nameof(Tabel))]
+        nameof(IsAangegeven), nameof(KanMarkeren), nameof(KanHeropenen), nameof(Eerdertekst), nameof(Tabel))]
     public partial Btwaangifte? Aangifte { get; private set; }
 
     [ObservableProperty]
@@ -111,6 +111,7 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
     {
         null => string.Empty,
         { Aangegeven: { } klaar } => $"✓ Aangegeven op {Datum(DateOnly.FromDateTime(klaar.AangegevenUtc.ToLocalTime()))}.",
+        { IsGedekt: true } a => $"✓ Aangegeven: {Btwaangifterekenaar.Namen(a.Eerder)}.",
         { } a when a.Tijdvak.Tot >= _vandaag() => $"Dit tijdvak loopt nog tot en met {Datum(a.Tijdvak.Tot)}; het bedrag kan nog veranderen.",
         { } a when a.Tijdvak.UiterlijkAangeven < _vandaag() => $"⚠ De uiterste datum was {Datum(a.Tijdvak.UiterlijkAangeven)}. Geef zo snel mogelijk aan.",
         { } a => $"Aangeven en betalen kan tot en met {Datum(a.Tijdvak.UiterlijkAangeven)}.",
@@ -121,6 +122,13 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
         ? $"⚠ Na het aangeven is hier nog {Centen(Math.Abs(a.Nagekomen))} btw {(a.Nagekomen > 0 ? "bij te betalen" : "terug te vragen")} bijgekomen. "
             + "Tot en met € 1.000 mag u dat verwerken in uw volgende aangifte; is het meer, doe dan een suppletie in Mijn Belastingdienst."
         : null;
+
+    /// <summary>Besluit 59: wat in een andere soort tijdvak al is aangegeven en hier dus niet meetelt.</summary>
+    public string? Eerdertekst => Aangifte is { IsGedekt: false, Eerder: { Count: > 0 } eerder }
+        ? $"Al aangegeven: {Btwaangifterekenaar.Namen(eerder)}. Hieronder staat alleen de rest." : null;
+
+    /// <summary>Alleen een markering van dit tijdvak zelf is hier weg te halen.</summary>
+    public bool KanHeropenen => Aangifte is { Aangegeven: not null };
 
     public bool IsAangegeven => Aangifte is { IsAangegeven: true };
 
@@ -146,7 +154,7 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
         var keuzes = new List<TijdvakKeuze>();
         for (var t = Btwtijdvak.Rond(datums.Min(), soort); t.Van <= vandaag; t = t.Volgende)
         {
-            keuzes.Insert(0, new(t, stand.AangegevenTijdvakken.Any(a => a.Tijdvak == t)));
+            keuzes.Insert(0, new(t, Btwaangifterekenaar.IsGedekt(stand, t)));
         }
 
         var gekozen = GekozenTijdvak?.Tijdvak;
@@ -163,7 +171,7 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
     private Task MarkeerAsync() => Aangifte is { } a && KanMarkeren ? _voerUit(d => d.MarkeerAangegevenAsync(_administratie.Soort, a.Tijdvak)) : Task.CompletedTask;
 
     [RelayCommand]
-    private Task HeropenAsync() => Aangifte is { IsAangegeven: true } a ? _voerUit(d => d.HeropenAangifteAsync(_administratie.Soort, a.Tijdvak)) : Task.CompletedTask;
+    private Task HeropenAsync() => Aangifte is { Aangegeven: not null } a ? _voerUit(d => d.HeropenAangifteAsync(_administratie.Soort, a.Tijdvak)) : Task.CompletedTask;
 
     [RelayCommand]
     private Task MaakRekeningenAsync() => _voerUit(d => d.ZorgVoorRekeningenAsync(_administratie.Soort, [RekeningRol.TeBetalenBtw, RekeningRol.Voorbelasting]));

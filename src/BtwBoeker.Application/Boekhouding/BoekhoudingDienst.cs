@@ -271,7 +271,8 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
 
             var wijziging = new BoekhoudingWijziging<bool>(true);
             wijziging.Verwijderen.AddRange(stand.AangegevenTijdvakken.Where(a => a.Tijdvak == tijdvak));
-            wijziging.Toevoegen.Add(new Domain.Financien.Btw.AangegevenTijdvak(administratie, tijdvak, Btwaangifterekenaar.Bereken(stand, tijdvak).TeBetalen, NuUtc));
+            var aangifte = Btwaangifterekenaar.Bereken(stand, tijdvak);
+            wijziging.Toevoegen.Add(new Domain.Financien.Btw.AangegevenTijdvak(administratie, tijdvak, aangifte.TeBetalen, aangifte.TeBetalenEuro, NuUtc));
             return wijziging;
         }, annulering);
 

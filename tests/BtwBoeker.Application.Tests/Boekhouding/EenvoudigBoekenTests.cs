@@ -261,6 +261,18 @@ public sealed class EenvoudigBoekenTests
         Assert.Equal(("Huur terug", RekeningRol.Debiteuren), (voorstel.Omschrijving, voorstel.Tegenrekening.Rol));
     }
 
+    /// <summary>De bank betaalt wat is aangegeven, ook als er daarna nog btw bij kwam.</summary>
+    [Fact]
+    public async Task De_btw_betaling_wordt_herkend_aan_het_aangegeven_bedrag()
+    {
+        await GeboekteNotaAsync(12150, "Verhuur", uitgave: false);
+        await _dienst.MarkeerAangegevenAsync(Adm, Btwtijdvak.Rond(Datum, Btwtijdvaksoort.Kwartaal));
+        await GeboekteNotaAsync(1210, "Late bon");
+
+        Assert.Equal("btw 4e kwartaal 2026", Betalingherkenning.Bepaal(_data.Stand, Mutatie(2100, bij: false, new DateOnly(2027, 1, 15)))?.Omschrijving);
+        Assert.Null(Betalingherkenning.Bepaal(_data.Stand, Mutatie(1800, bij: false, new DateOnly(2027, 1, 15), "b")));
+    }
+
     [Fact]
     public async Task Alles_boeken_boekt_bank_en_gewone_concepten_en_meldt_wat_niet_klopt()
     {
@@ -320,6 +332,31 @@ public sealed class EenvoudigBoekenTests
 
         await _dienst.MarkeerAangegevenAsync(Adm, Btwtijdvak.Rond(Datum, Btwtijdvaksoort.Kwartaal));
         Assert.Equal("1e kwartaal 2027", Stappenplan.Bepaal(_data.Stand, Btwtijdvaksoort.Kwartaal, vandaag).Tijdvak.Naam);
+    }
+
+    /// <summary>Elke bankrekening moet bij zijn; één rekening die achterloopt maakt de aangifte onvolledig.</summary>
+    [Fact]
+    public async Task Het_stappenplan_noemt_de_bankrekening_die_achterloopt()
+    {
+        var vandaag = new DateOnly(2027, 1, 10);
+        await BewaarAsync(new(true, Datum, 1210, _data.Energie.Id, [Btwdeel.Van(1210, 21)], Betaalwijze.Bank, "Energie"));
+        var betaal = _data.Bankdagboek("RABO", "NL91ABNA0417164300");
+        var spaarrekening = _data.Rekening(1110, "Spaarrekening", RekeningSoort.Balans, null);
+        var spaar = _data.Bankdagboek("SPAAR", "NL20INGB0001234567", spaarrekening);
+        _data.Bankafschriften.Add(new Bankafschrift(Adm, betaal, "1", new DateOnly(2026, 12, 31), 0, 0));
+        _data.Bankafschriften.Add(new Bankafschrift(Adm, spaar, "1", new DateOnly(2026, 10, 31), 0, 0));
+
+        var stap = Stappen(vandaag)[0];
+        Assert.False(stap.IsKlaar);
+        Assert.Equal("Loopt achter: SPAAR (tot en met 31 oktober 2026).", stap.Tekst);
+
+        _data.Bankafschriften.Add(new Bankafschrift(Adm, spaar, "2", new DateOnly(2026, 12, 30), 0, 0));
+        Assert.True(Stappen(vandaag)[0].IsKlaar);
+        Assert.Equal("Ingelezen tot en met 30 december 2026.", Stappen(vandaag)[0].Tekst);
+
+        _data.Bankafschriften.RemoveAt(2);
+        spaarrekening.Deactiveer(); // een opgeheven rekening houdt niets op
+        Assert.True(Stappen(vandaag)[0].IsKlaar);
     }
 
     /// <summary>In een lopend tijdvak hoeft er nog niets: alleen werk dat er ligt is een volgende stap.</summary>
