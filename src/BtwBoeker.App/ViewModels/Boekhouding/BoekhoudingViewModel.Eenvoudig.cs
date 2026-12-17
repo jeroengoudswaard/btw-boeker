@@ -77,12 +77,8 @@ public sealed partial class BoekhoudingViewModel
     private async Task BewaarBoekingZonderMeldingAsync()
     {
         var boeking = EenvoudigeBoeking!;
-        var id = await _dienst.BewaarEenvoudigAsync(Soort, boeking.Boeking);
-        if (boeking.Bon is { } bon)
-        {
-            await Bijlagedienst.KoppelAsync(Soort, bon.Id, id);
-        }
-
+        Waarschuwing = null;
+        await _dienst.BewaarEenvoudigAsync(Soort, boeking.Boeking, boeking.Bon?.Id);
         EenvoudigeBoeking = null;
         await LaadAsync(null);
         Jaar = boeking.Datum!.Value.Year;
@@ -92,6 +88,10 @@ public sealed partial class BoekhoudingViewModel
         }
 
         Melding = $"✓ {boeking.Omschrijving.Trim()} is bewaard als concept. Het telt mee zodra u het boekt.";
+        if (boeking.Bon is { } bon && _stand!.Bijlagen.All(b => b.Id != bon.Id))
+        {
+            Waarschuwing = $"{boeking.Omschrijving.Trim()} is bewaard zonder bon, want de bon is intussen verwijderd.";
+        }
     }
 
     // ---- Bank: btw en betalingen ----------------------------------------------------------------------

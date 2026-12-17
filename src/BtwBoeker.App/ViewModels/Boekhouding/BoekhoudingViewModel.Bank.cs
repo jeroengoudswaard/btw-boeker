@@ -203,15 +203,21 @@ public sealed partial class BoekhoudingViewModel
         var nieuw = new BoekingsregelRegel(null, rekening, BoekingsregelVoorwaarden.Van(mutatie))
         {
             Naam = mutatie.Tegennaam ?? mutatie.Code.Omschrijving,
+            GekozenBtwtarief = BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == (mutatie.PostId is null ? ToewijsBtw?.Percentage : Btwvan(mutatie))),
         };
         VoegRegelToe(nieuw);
     }
 
-    private Grootboekrekening? Rekeningvan(Bankmutatie mutatie)
+    private Grootboekrekening? Rekeningvan(Bankmutatie mutatie) => Tegenregelvan(mutatie)?.Rekening;
+
+    /// <summary>Het tarief waarmee de transactie is geboekt; <c>null</c> is geen btw.</summary>
+    private int? Btwvan(Bankmutatie mutatie) => Tegenregelvan(mutatie)?.Btw is { HeeftBtw: true } btw ? btw.Percentage : null;
+
+    private Journaalregel? Tegenregelvan(Bankmutatie mutatie)
     {
         var bank = mutatie.Dagboek.Rekening;
         return mutatie.PostId is { } id && _stand?.Posten.FirstOrDefault(p => p.Id == id) is { } post
-            ? post.Regels.Select(r => r.Rekening).FirstOrDefault(r => bank is null || r.Id != bank.Id)
+            ? post.Regels.FirstOrDefault(r => bank is null || r.Rekening.Id != bank.Id)
             : null;
     }
 

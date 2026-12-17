@@ -32,12 +32,23 @@ public sealed partial class InhoudingRegel(BoekhoudingStand stand) : ObservableO
 
     internal Inhouding Inhouding => new(GekozenRekening!.Id, Totaal!.Value, GekozenBtwtarief!.Percentage is { } p ? [Btwdeel.Van(Totaal.Value, p)] : []);
 
+    private bool _isEigenTarief;
+    private bool _isVoorstel;
+
+    partial void OnGekozenBtwtariefChanged(Btwtarief? value) => _isEigenTarief = !_isVoorstel && value is not null;
+
     partial void OnGekozenRekeningChanged(Grootboekrekening? value)
     {
-        if (value is not null && Btwgewoonte.Voor(stand, value) is { IsBekend: true } gewoonte)
+        if (_isEigenTarief)
         {
-            GekozenBtwtarief = BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == gewoonte.Percentage);
+            return;
         }
+
+        _isVoorstel = true;
+        GekozenBtwtarief = value is not null && Btwgewoonte.Voor(stand, value) is { IsBekend: true } gewoonte
+            ? BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == gewoonte.Percentage)
+            : null;
+        _isVoorstel = false;
     }
 }
 
@@ -52,6 +63,11 @@ public sealed partial class EenvoudigeBoekingViewModel : ObservableObject
     private IReadOnlyList<Btwdeel> _delenVanBon = [];
     private readonly string _beginstand;
 
+    /// <summary>De gebruiker koos het tarief zelf; dan verandert de app het niet meer (besluit 12).</summary>
+    private bool _isEigenTarief;
+    private bool _isVoorstel;
+    private bool _isBtwBevestigd;
+
     /// <param name="stand">De boekhouding: voor de rekeningen en het laatst gebruikte tarief.</param>
     /// <param name="vandaag">De datum van een boeking zonder bon.</param>
     /// <param name="bon">De bon waar deze boeking van komt (besluit 53), of <c>null</c>.</param>
@@ -63,7 +79,8 @@ public sealed partial class EenvoudigeBoekingViewModel : ObservableObject
         Bon = bon;
         _btwVanBon = btwVanBon ?? [];
         HeeftKas = stand.Dagboeken.Any(d => d.Soort == DagboekSoort.Kas);
-        Datum = bon?.Datum ?? vandaag.ToDateTime(TimeOnly.MinValue);
+        // Een bon zonder gelezen datum vraagt erom: de datum bepaalt in welke aangifte de btw valt.
+        Datum = bon is null ? vandaag.ToDateTime(TimeOnly.MinValue) : bon.Datum;
         Omschrijving = bon is null ? string.Empty : Path.GetFileNameWithoutExtension(bon.Bijlage.Bestandsnaam);
         Bedragtekst = bon?.Bedragtekst ?? string.Empty;
         LeesBtwVanBon();
@@ -165,7 +182,19 @@ public sealed partial class EenvoudigeBoekingViewModel : ObservableObject
         }
     }
 
-    public string? Btwfout => _delenVanBon.Count == 0 && GekozenBtwtarief is null ? "Kies of er btw op de bon staat." : null;
+    public string? Btwfout => _delenVanBon.Count == 0 && GekozenBtwtarief is null ? "Kies of er btw op de bon staat."
+        : IsBtwTeBevestigen ? $"Op de bon is alleen btw gelezen over {Euro(_delenVanBon.Where(d => d.Percentage is not null).Sum(d => d.Totaal))} van de {Euro(_delenVanBon.Sum(d => d.Totaal))}. Klopt dat? Kies anders zelf de btw."
+        : null;
+
+    /// <summary>Van een deel van het bedrag is geen btw gelezen; de app boekt dat pas zonder btw als de gebruiker het bevestigt.</summary>
+    public bool IsBtwTeBevestigen => !_isBtwBevestigd && _delenVanBon.Any(d => d.Percentage is null);
+
+    [RelayCommand]
+    private void BtwBevestigen()
+    {
+        _isBtwBevestigd = true;
+        Meld();
+    }
 
     /// <summary>Wat er nog ontbreekt; <c>null</c> als de boeking kan worden bewaard.</summary>
     public string? Fout =>
@@ -258,6 +287,7 @@ public sealed partial class EenvoudigeBoekingViewModel : ObservableObject
 
     partial void OnGekozenBtwtariefChanged(Btwtarief? value)
     {
+        _isEigenTarief = !_isVoorstel && value is not null;
         if (value is not null)
         {
             _delenVanBon = _delenVanBon.Count == 1 && _delenVanBon[0].Percentage == value.Percentage ? _delenVanBon : [];
@@ -278,34 +308,48 @@ public sealed partial class EenvoudigeBoekingViewModel : ObservableObject
             return;
         }
 
-        var delen = Bon is not null && Totaal is { } totaal && Bon.Bedrag?.Centen == totaal ? Btwdeel.Verdeel(totaal, _btwVanBon) : [];
         _delenVanBon = [];
-        GekozenBtwtarief = delen.Count == 1 ? BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == delen[0].Percentage) : null;
-        _delenVanBon = delen;
-    }
-
-    /// <summary>Besluit 12 voor de verhuur; anders het tarief van de vorige keer op deze rekening. Wat van de bon komt blijft staan.</summary>
-    private void StelTariefVoor()
-    {
-        if (_delenVanBon.Count > 0)
+        _isBtwBevestigd = false;
+        if (_isEigenTarief)
         {
             return;
         }
 
-        var percentage = IsInkomst && Datum is { } datum ? (true, BtwTarieven.Logies(DateOnly.FromDateTime(datum)).Percentage)
+        var delen = Bon is not null && Totaal is { } totaal && Bon.Bedrag?.Centen == totaal ? Btwdeel.Verdeel(totaal, _btwVanBon) : [];
+        ZetVoorstel(delen.Count == 1, delen.Count == 1 ? delen[0].Percentage : null);
+        _delenVanBon = delen;
+    }
+
+    private void ZetVoorstel(bool isBekend, int? percentage)
+    {
+        _isVoorstel = true;
+        GekozenBtwtarief = isBekend ? BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == percentage) : null;
+        _isVoorstel = false;
+    }
+
+    /// <summary>
+    /// Besluit 12 voor de verhuur; anders het tarief van de vorige keer op deze rekening. Wat van de bon komt of zelf is gekozen
+    /// blijft staan; een eerder voorstel dat niet meer past verdwijnt.
+    /// </summary>
+    private void StelTariefVoor()
+    {
+        if (_isEigenTarief || _delenVanBon.Count > 0)
+        {
+            return;
+        }
+
+        var (isBekend, percentage) = IsInkomst
+                ? Datum is { } datum ? (true, BtwTarieven.Logies(DateOnly.FromDateTime(datum)).Percentage) : (false, null)
             : GekozenRekening is { } rekening ? Btwgewoonte.Voor(_stand, rekening)
             : (false, null);
-        if (percentage.Item1)
-        {
-            GekozenBtwtarief = BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == percentage.Item2);
-        }
+        ZetVoorstel(isBekend, percentage);
     }
 
     private void Meld()
     {
         foreach (var naam in new[]
                  {
-                     nameof(IsUitgave), nameof(Nettotekst), nameof(Rekeningen), nameof(Rekeninglabel), nameof(Datumlabel), nameof(Banktekst), nameof(Betaaldtekst), nameof(Privetekst), nameof(Btwuitleg), nameof(Btwfout), nameof(Fout),
+                     nameof(IsUitgave), nameof(Nettotekst), nameof(Rekeningen), nameof(Rekeninglabel), nameof(Datumlabel), nameof(Banktekst), nameof(Betaaldtekst), nameof(Privetekst), nameof(Btwuitleg), nameof(Btwfout), nameof(IsBtwTeBevestigen), nameof(Fout),
                      nameof(KanBewaren), nameof(IsGewijzigd), nameof(Voorbeeld),
                  })
         {

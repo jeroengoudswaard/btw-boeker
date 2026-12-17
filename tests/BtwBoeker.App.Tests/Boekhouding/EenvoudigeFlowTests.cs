@@ -149,6 +149,60 @@ public sealed class EenvoudigeFlowTests : IDisposable
         Assert.NotNull(vm.Editor);
     }
 
+    /// <summary>Besluit 12: de gebruiker kan het voorstel overschrijven, en dan blijft zijn keuze staan.</summary>
+    [Fact]
+    public async Task Een_zelf_gekozen_tarief_blijft_staan()
+    {
+        var boeking = await NieuwAsync(await _omgeving.OpenIngerichtAsync());
+        boeking.IsInkomst = true;
+        boeking.GekozenBtwtarief = Tarief("9 %"); // een verblijf in 2025, afgerekend in 2026
+
+        boeking.Datum = new DateTime(2026, 1, 8);
+        Assert.Equal("9 %", boeking.GekozenBtwtarief!.Tekst);
+        boeking.GekozenRekening = null;
+        boeking.GekozenRekening = boeking.Rekeningen[0];
+        Assert.Equal("9 %", boeking.GekozenBtwtarief!.Tekst);
+
+        boeking.GekozenBtwtarief = Tarief("Geen btw");
+        boeking.Datum = new DateTime(2026, 2, 8);
+        Assert.Equal("Geen btw", boeking.GekozenBtwtarief!.Tekst);
+    }
+
+    /// <summary>Besluit 52: het tarief is leeg zolang de app het niet weet, ook na een eerder voorstel.</summary>
+    [Fact]
+    public async Task Een_voorstel_verdwijnt_als_het_niet_meer_past()
+    {
+        await _omgeving.OpenIngerichtAsync();
+        var dienst = new BoekhoudingDienst(_omgeving.Sessie, _omgeving.Tijd);
+        await dienst.BewaarRekeningAsync(AdministratieSoort.Standaard, new RekeningInvoer(null, 4300, "Verzekering", null, RekeningSoort.Resultaat, RekeningRol.Geen, true));
+        var vm = _omgeving.Maak();
+        await vm.VernieuwCommand.ExecuteAsync(null);
+        var eerste = await NieuwAsync(vm);
+        (eerste.Bedragtekst, eerste.Omschrijving, eerste.GekozenRekening, eerste.GekozenBtwtarief) = ("12,10", "Eerste", eerste.Rekeningen.Single(r => r.Nummer == 4115), Tarief("21 %"));
+        await vm.BewaarBoekingCommand.ExecuteAsync(null);
+
+        var boeking = await NieuwAsync(vm);
+        boeking.GekozenRekening = boeking.Rekeningen.Single(r => r.Nummer == 4115);
+        Assert.Equal("21 %", boeking.GekozenBtwtarief!.Tekst);
+        boeking.GekozenRekening = boeking.Rekeningen.Single(r => r.Nummer == 4300);
+        Assert.Null(boeking.GekozenBtwtarief);
+
+        boeking.IsInkomst = true;
+        Assert.NotNull(boeking.GekozenBtwtarief);
+        boeking.InhoudingToevoegenCommand.Execute(null);
+        var inhouding = boeking.Inhoudingen.Single();
+        inhouding.GekozenRekening = inhouding.Rekeningen.Single(r => r.Nummer == 4115);
+        Assert.Equal("21 %", inhouding.GekozenBtwtarief!.Tekst);
+        inhouding.GekozenRekening = inhouding.Rekeningen.Single(r => r.Nummer == 4300);
+        Assert.Null(inhouding.GekozenBtwtarief);
+        inhouding.GekozenBtwtarief = Tarief("Geen btw");
+        inhouding.GekozenRekening = inhouding.Rekeningen.Single(r => r.Nummer == 4115);
+        Assert.Equal("Geen btw", inhouding.GekozenBtwtarief!.Tekst);
+
+        boeking.IsUitgave = true;
+        Assert.Null(boeking.GekozenBtwtarief);
+    }
+
     // ---- Bank ----------------------------------------------------------------------------------------
 
     private async Task<BoekhoudingViewModel> OpenMetTransactieAsync(int centen)
@@ -168,6 +222,31 @@ public sealed class EenvoudigeFlowTests : IDisposable
         await vm.BankInlezenCommand.ExecuteAsync(null);
         vm.GeselecteerdeMutatie = vm.Mutaties.Single();
         return vm;
+    }
+
+    /// <summary>Een regel zonder de btw zou elke volgende transactie zonder voorbelasting indelen.</summary>
+    [Fact]
+    public async Task Regel_maken_neemt_de_btw_over()
+    {
+        var vm = await OpenMetTransactieAsync(1210);
+        vm.ToewijsRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == 4115);
+        vm.ToewijsBtw = Tarief("21 %");
+
+        vm.RegelMakenCommand.Execute(null);
+        var regel = Assert.Single(vm.Boekingsregels);
+        Assert.Equal("21 %", regel.GekozenBtwtarief.Tekst);
+        await vm.SluitDetailCommand.ExecuteAsync(null);
+        Assert.Empty(vm.Boekingsregels);
+
+        // Ook achteraf, van een transactie die al is ingedeeld.
+        vm.Subtab = BoekhoudingSubtab.Bank;
+        await vm.ToewijzenCommand.ExecuteAsync(null);
+        vm.Bankfilter = MutatieFilter.Alle;
+        vm.GeselecteerdeMutatie = vm.Mutaties.Single();
+        vm.RegelMakenCommand.Execute(null);
+
+        regel = Assert.Single(vm.Boekingsregels);
+        Assert.Equal((4115, "21 %"), (regel.GekozenRekening!.Nummer, regel.GekozenBtwtarief.Tekst));
     }
 
     [Fact]
@@ -281,6 +360,68 @@ public sealed class EenvoudigeFlowTests : IDisposable
 
         Assert.Equal("Energie 1000 | Voorbelasting 90 | Energie 1000 | Voorbelasting 210 | Crediteuren -2300",
             Toon((await StandAsync()).Posten.Single(p => p.Omschrijving == "Energie november")));
+    }
+
+    /// <summary>Is maar over een deel van het bedrag btw gelezen, dan beslist de gebruiker.</summary>
+    [Fact]
+    public async Task Een_deel_zonder_btw_moet_eerst_worden_bevestigd()
+    {
+        var vm = await OpenMetBonAsync("Datum 02-06-2026\nBTW 21% over 10,00 2,10\nTotaal 18,15");
+        await vm.BonBoekenCommand.ExecuteAsync(null);
+        var boeking = vm.EenvoudigeBoeking!;
+        boeking.GekozenRekening = boeking.Rekeningen[0];
+
+        Assert.True(boeking.IsBtwTeBevestigen);
+        Assert.False(boeking.KanBewaren);
+        Assert.Equal("Op de bon is alleen btw gelezen over € 12,10 van de € 18,15. Klopt dat? Kies anders zelf de btw.", boeking.Fout);
+
+        boeking.GekozenBtwtarief = Tarief("21 %"); // zelf kiezen geldt voor het hele bedrag
+        Assert.True(boeking.KanBewaren);
+        Assert.Equal("Waarvan € 3,15 btw; die krijgt u terug.", boeking.Btwuitleg);
+
+        await vm.SluitDetailCommand.ExecuteAsync(null);
+        vm.Subtab = BoekhoudingSubtab.Postvak;
+        vm.GeselecteerdeBon = vm.Postvak.Single();
+        await vm.BonBoekenCommand.ExecuteAsync(null);
+        boeking = vm.EenvoudigeBoeking!;
+        boeking.GekozenRekening = boeking.Rekeningen[0];
+        boeking.BtwBevestigenCommand.Execute(null);
+        Assert.False(boeking.IsBtwTeBevestigen);
+        await vm.BewaarBoekingCommand.ExecuteAsync(null);
+
+        Assert.Equal("Energie 1000 | Voorbelasting 210 | Energie 605 | Crediteuren -1815",
+            Toon((await StandAsync()).Posten.Single(p => p.Omschrijving == "Energie november")));
+    }
+
+    /// <summary>De datum bepaalt het tijdvak; de app verzint die niet.</summary>
+    [Fact]
+    public async Task Een_bon_zonder_datum_vraagt_om_de_datum()
+    {
+        var vm = await OpenMetBonAsync("BTW (21%) 1,82\nTotaal incl. BTW 10,47");
+        await vm.BonBoekenCommand.ExecuteAsync(null);
+        var boeking = vm.EenvoudigeBoeking!;
+        boeking.GekozenRekening = boeking.Rekeningen[0];
+
+        Assert.Null(boeking.Datum);
+        Assert.Equal("Vul de datum in.", boeking.Fout);
+        Assert.False(boeking.KanBewaren);
+    }
+
+    /// <summary>Is de bon intussen weg, dan is er precies één boeking, zonder bon, en dat staat er ook.</summary>
+    [Fact]
+    public async Task Een_verwijderde_bon_geeft_geen_dubbele_boeking()
+    {
+        var vm = await OpenMetBonAsync("Datum 02-06-2026\nBTW (21%) 1,82\nTotaal incl. BTW 10,47");
+        await vm.BonBoekenCommand.ExecuteAsync(null);
+        var boeking = vm.EenvoudigeBoeking!;
+        boeking.GekozenRekening = boeking.Rekeningen[0];
+        await new Application.Bijlagen.BijlageDienst(_omgeving.Sessie, _omgeving.Tekstlezer, _omgeving.Tijd).VerwijderAsync(AdministratieSoort.Standaard, boeking.Bon!.Id);
+
+        await vm.BewaarBoekingCommand.ExecuteAsync(null);
+
+        Assert.Null(vm.EenvoudigeBoeking);
+        Assert.Single((await StandAsync()).Posten, p => p.Omschrijving == "Energie november");
+        Assert.Contains("zonder bon", vm.Waarschuwing, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -241,12 +241,22 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
     /// Besluit 52: bewaart een boeking in gewone woorden als concept en geeft het Id. De rekeningen die ervoor nodig zijn (btw,
     /// debiteuren, crediteuren) komen er vanzelf bij als ze nog ontbreken.
     /// </summary>
-    public async Task<Guid> BewaarEenvoudigAsync(AdministratieSoort administratie, EenvoudigeBoeking boeking, CancellationToken annulering = default)
+    /// <param name="administratie">De administratie.</param>
+    /// <param name="boeking">De boeking in gewone woorden.</param>
+    /// <param name="bijlageId">De bon bij deze boeking; die wordt in dezelfde opslag gekoppeld. Is hij weg, dan komt er een boeking zonder bon.</param>
+    /// <param name="annulering">Annulering.</param>
+    public async Task<Guid> BewaarEenvoudigAsync(AdministratieSoort administratie, EenvoudigeBoeking boeking, Guid? bijlageId = null, CancellationToken annulering = default)
     {
         ArgumentNullException.ThrowIfNull(boeking);
         await ZorgVoorRekeningenAsync(administratie, boeking.Rollen, annulering).ConfigureAwait(false);
-        var stand = await LaadAsync(administratie, annulering).ConfigureAwait(false);
-        return await BewaarConceptAsync(administratie, boeking.Maak(stand), annulering).ConfigureAwait(false);
+        return await Repository.PasToeAsync(administratie, stand =>
+        {
+            var (post, _) = MaakOfWijzig(stand, administratie, boeking.Maak(stand));
+            stand.Bijlagen.FirstOrDefault(b => b.Id == bijlageId)?.KoppelAan(post.Id);
+            var wijziging = new BoekhoudingWijziging<Guid>(post.Id);
+            wijziging.Toevoegen.Add(post);
+            return wijziging;
+        }, annulering).ConfigureAwait(false);
     }
 
     /// <summary>Besluit 51: onthoudt dat de gebruiker de btw van dit tijdvak heeft aangegeven, met het bedrag van nu.</summary>
