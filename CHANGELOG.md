@@ -4,6 +4,8 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
 
 ## [Onuitgebracht]
 
+## [0.23.0] - 2026-12-18: Btw-aangifte, boeken in gewone woorden en hulp in de app
+
 ### Toegevoegd
 - **Beginnen voor een vakantiehuis** (besluit 56): één knop zet de rekeningen klaar. Bij het eerste bankafschrift is de rekening *Bank* al gekozen.
 - **Btw-aangifte, per kwartaal of per maand** (besluit 51). Een eigen pagina onder Start.
@@ -31,7 +33,6 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
   - Nieuwe rollen in het rekeningschema: *Te betalen btw*, *Voorbelasting*, *Debiteuren* en *Crediteuren*. De rolkeuze toont nu gewone namen.
   - Een regel op een btw-rekening zonder btw-code kan niet worden geboekt; een tegenboeking neemt de codes over.
   - De auditfile (XAF) bevat de btw per regel.
-  - De invoer van btw in het journaal volgt in de volgende fase.
 
 ### Gewijzigd
 - **Eenvoudig is de standaard** voor nieuwe gebruikers (besluit 57). Had u al een keuze, dan verandert er niets; wisselen kan bij Instellingen › Woorden.
@@ -64,6 +65,8 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
   - Auditfile: bevat het btw-bedrag zoals het is geboekt.
 
 ## [0.22.0] - 2026-11-19: Lijst en detail, acties volgens status, gewone taal en direct bewaren
+
+Niet apart uitgebracht; deze wijzigingen zitten in 0.23.0.
 
 ### Gewijzigd
 - **Juist bedrag van de bon** (besluit 43, uit het moederproduct).
