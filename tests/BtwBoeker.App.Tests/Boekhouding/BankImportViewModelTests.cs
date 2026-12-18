@@ -50,6 +50,41 @@ public sealed class BankImportViewModelTests : IDisposable
         Assert.Contains("werkvoorraad", wizard.Samenvatting, StringComparison.Ordinal);
     }
 
+    /// <summary>Het gewone gebruik: elk kwartaal een afschrift van dezelfde bankrekening, vaak met een stukje overlap.</summary>
+    [Fact]
+    public async Task Een_volgend_afschrift_van_dezelfde_rekening_vraagt_niets_en_leest_alleen_het_nieuwe_in()
+    {
+        var eerste = await MaakAsync(Betaal());
+        await eerste.VolgendeCommand.ExecuteAsync(null);
+        eerste.Rekeningen.Single().GekozenRekening = eerste.Balansrekeningen.Single(r => r.Nummer == 1100);
+        await eerste.VolgendeCommand.ExecuteAsync(null);
+        Assert.True(eerste.IsKlaar);
+
+        var pad = _omgeving.CamtBestand(CamtVoorbeeld.Betaal,
+            new VbAfschrift(new DateOnly(2026, 1, 1), 79950), // de bank nummert de afschriften hetzelfde als de eerste keer
+            new VbAfschrift(new DateOnly(2026, 1, 2), 79950, new VbTransactie(-4500, "ICDT", "ESCT", "520", Ref: "E1", Naam: "Energie BV")),
+            new VbAfschrift(new DateOnly(2026, 4, 2), 75450, new VbTransactie(-1210, "ICDT", "ESCT", "520", Ref: "E2", Naam: "Energie BV")));
+        var stand = await _omgeving.Opslag.LaadAsync(AdministratieSoort.Standaard);
+        var tweede = new BankImportViewModel(new BankDienst(_omgeving.Sessie, _omgeving.Tijd), stand, AdministratieSoort.Standaard, [pad]);
+
+        await tweede.VolgendeCommand.ExecuteAsync(null);
+
+        var rekening = Assert.Single(tweede.Rekeningen);
+        Assert.False(rekening.IsNieuw);
+        Assert.Equal((1100, "RABO"), (rekening.GekozenRekening!.Nummer, rekening.Code));
+        Assert.Equal((1, 1), (rekening.AantalNieuw, rekening.AlBekend));
+        Assert.Empty(rekening.Meldingen);
+        Assert.True(tweede.VolgendeCommand.CanExecute(null));
+
+        await tweede.VolgendeCommand.ExecuteAsync(null);
+
+        Assert.True(tweede.IsKlaar);
+        Assert.Equal(1, tweede.Resultaat!.Nieuw);
+        stand = await _omgeving.Opslag.LaadAsync(AdministratieSoort.Standaard);
+        Assert.Equal(2, stand.Bankmutaties.Count);
+        Assert.Single(stand.Dagboeken, d => d.Code == "RABO");
+    }
+
     [Fact]
     public async Task Afwijkend_beginsaldo_geeft_waarschuwing_maar_blokkeert_niet()
     {

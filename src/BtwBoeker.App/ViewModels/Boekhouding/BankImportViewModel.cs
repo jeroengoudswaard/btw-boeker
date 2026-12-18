@@ -29,8 +29,8 @@ public sealed partial class BankImportRekeningRegel : ObservableObject
         _stand = stand;
         Code = import.Dagboek?.Code ?? voorgesteldeCode;
         Naam = import.Dagboek?.Naam ?? $"Bankrekening {import.Iban.Waarde[^4..]}";
-        GekozenRekening = import.Dagboek?.Rekening;
         Meldingen = [.. import.Meldingen];
+        GekozenRekening = import.Dagboek?.Rekening; // na Meldingen: kiezen controleert meteen het beginsaldo
         VernieuwBeginsaldo();
     }
 

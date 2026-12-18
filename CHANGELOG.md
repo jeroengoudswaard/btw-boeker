@@ -4,9 +4,10 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
 
 ## [Onuitgebracht]
 
-## [0.23.2] - 2026-12-18: Ingevulde boekingen blijven staan
+## [0.23.2] - 2026-12-18: Ingevulde boekingen blijven staan en een volgend bankafschrift lukt
 
 ### Opgelost
+- **Een volgend bankafschrift van dezelfde bankrekening inlezen** gaf een onverwachte fout; dat werkt nu. Wat al was ingelezen, wordt overgeslagen.
 - **Wat u in een boeking hebt ingevuld, verdwijnt niet meer** als u intussen iets anders doet (besluit 62). Wijzigingen in een concept verdwenen bij het wisselen van weergave, zoeken, een ander jaar, het filter *zonder bon* en het toevoegen van een bon. Ook banktransacties verwerken, een rubriek maken of een boekjaar openen wiste ze, en dan ook een nieuwe boeking met debet en credit.
 - **Nee blijft nee:** klikt u een andere boeking aan en kiest u ervoor uw wijzigingen te houden, dan blijven ze ook staan als u daarna zoekt. Ook een ander concept verwijderen laat ze staan.
 - **Vernieuwen (F5)** verwerpt na uw bevestiging nu ook een boeking in gewone woorden; die bleef staan.
