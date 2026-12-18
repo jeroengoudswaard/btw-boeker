@@ -63,6 +63,7 @@ public sealed class BankViewModelTests : IDisposable
 
         vm.ToewijsRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == 4115);
         vm.ToewijsOmschrijving = "Energie februari";
+        vm.ToewijsBtw ??= BoekingsregelRegel.Btwtarieven[0];
         await vm.ToewijzenCommand.ExecuteAsync(null);
 
         Assert.Equal(1, vm.AantalTeVerwerken);
@@ -82,7 +83,7 @@ public sealed class BankViewModelTests : IDisposable
 
         Assert.Equal(0, vm.AantalConcept);
         Assert.Equal(0, vm.AantalConceptAlleRekeningen);
-        Assert.Equal("3 posten geboekt.", vm.Melding); // ook de overboeking aan de kant van de spaarrekening
+        Assert.Equal("3 boekingen geboekt.", vm.Melding); // ook de overboeking aan de kant van de spaarrekening
         Assert.Contains(vm.Posten, p => p.Nummer == "RABO-2026-0001");
     }
 
@@ -149,6 +150,7 @@ public sealed class BankViewModelTests : IDisposable
         vm.GekozenBankrekening = betaal;
         vm.GeselecteerdeMutatie = vm.Mutaties[0]; // besluit 38: geen vanzelf gekozen eerste regel
         vm.ToewijsRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == 4115);
+        vm.ToewijsBtw ??= BoekingsregelRegel.Btwtarieven[0];
         await vm.ToewijzenCommand.ExecuteAsync(null);
         Assert.Equal(1, vm.TeVerwerkenPerRekening[betaal.Id]);
     }
@@ -275,6 +277,7 @@ public sealed class BankViewModelTests : IDisposable
         {
             vm.GeselecteerdeMutatie = vm.Mutaties.Single(m => m.Tegenpartij == naam);
             vm.ToewijsRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == nummer);
+            vm.ToewijsBtw ??= BoekingsregelRegel.Btwtarieven[0];
             await vm.ToewijzenCommand.ExecuteAsync(null);
         }
 

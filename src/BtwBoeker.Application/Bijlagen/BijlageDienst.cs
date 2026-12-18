@@ -177,6 +177,19 @@ public sealed class BijlageDienst(IDatabaseSessie sessie, IPdfTekstLezer lezer, 
         }
     }
 
+    /// <summary>Besluit 53: de btw per tarief op een bon, uit de bewaarde PDF; leeg bij een scan of foto.</summary>
+    public async Task<IReadOnlyList<(int Percentage, long Btw)>> BtwbedragenAsync(AdministratieSoort administratie, Guid bijlageId, CancellationToken annulering = default)
+    {
+        var stand = await sessie.Boekhouding.LaadAsync(administratie, annulering).ConfigureAwait(false);
+        if (stand.Bijlagen.FirstOrDefault(b => b.Id == bijlageId) is not { Soort: BijlageSoort.Pdf })
+        {
+            return [];
+        }
+
+        var inhoud = await sessie.Boekhouding.LaadBijlageInhoudAsync(bijlageId, annulering).ConfigureAwait(false);
+        return inhoud is null ? [] : BonHerkenning.Btwbedragen(LeesVeilig(inhoud));
+    }
+
     private string? LeesVeilig(byte[] pdf)
     {
         try

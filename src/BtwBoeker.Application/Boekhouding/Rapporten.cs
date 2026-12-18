@@ -49,6 +49,24 @@ public static class Rapporten
         return new RapportTabel($"Balans per 31-12-{Jaar(balans.Jaar)}", administratie, [new("Omschrijving", false), new("Bedrag", true)], rijen);
     }
 
+    /// <summary>Besluit 51: de btw-aangifte met de hele euro's om in te vullen en de exacte bedragen ernaast.</summary>
+    public static RapportTabel BtwAangifte(Btwaangifte aangifte, string administratie)
+    {
+        ArgumentNullException.ThrowIfNull(aangifte);
+        static string Euro(long euro) => euro.ToString("N0", CultureInfo.GetCultureInfo("nl-NL"));
+        static string Centen(long centen) => (centen / 100m).ToString("N2", CultureInfo.GetCultureInfo("nl-NL"));
+        var rijen = aangifte.Rubrieken
+            .Select(r => new RapportRij([$"{r.Code}  {r.Naam}", Euro(r.OmzetEuro), Euro(r.BtwEuro), Centen(r.Omzet), Centen(r.Btw)], false, false))
+            .ToList();
+        rijen.Add(new RapportRij(["5a  Verschuldigde omzetbelasting", null, Euro(aangifte.VerschuldigdEuro), null, Centen(aangifte.Verschuldigd)], false, false));
+        rijen.Add(new RapportRij(["5b  Voorbelasting", null, Euro(aangifte.VoorbelastingEuro), null, Centen(aangifte.Voorbelasting)], false, false));
+        rijen.Add(new RapportRij([aangifte.TeBetalenEuro < 0 ? "Terug te vragen" : "Te betalen", null, Euro(Math.Abs(aangifte.TeBetalenEuro)), null, Centen(Math.Abs(aangifte.TeBetalen))], false, true));
+        var subtitel = !aangifte.IsGedekt && aangifte.Eerder.Count > 0
+            ? $"{administratie} (zonder {Btwaangifterekenaar.Namen(aangifte.Eerder)}: al aangegeven)" : administratie;
+        return new RapportTabel($"Btw-aangifte {aangifte.Tijdvak.Naam}", subtitel,
+            [new("Rubriek", false), new("Omzet (invullen)", true), new("Btw (invullen)", true), new("Omzet precies", true), new("Btw precies", true)], rijen);
+    }
+
     /// <summary>
     /// Een jaarstuk volgens de eigen indeling: dit jaar en vorig jaar, met of zonder de rekeningen onder elke regel.
     /// Altijd in Expert-termen.
@@ -119,9 +137,18 @@ public static class Rapporten
     private static void Sectie(List<RapportRij> rijen, string kop, IEnumerable<RubriekBedragen> rubrieken, Bedrag totaal)
     {
         rijen.Add(new RapportRij([kop, null], true, false));
-        foreach (var rubriek in rubrieken)
+        var lijst = rubrieken.ToList();
+        if (lijst is [{ Rubriek: Grootboek.ZonderRubriek } enige])
         {
-            Rubriek(rijen, rubriek);
+            // Besluit 55: zonder rubrieken geen kopje "Overig" met een subtotaal dat gelijk is aan het totaal.
+            rijen.AddRange(enige.Rekeningen.Select(r => new RapportRij(["   " + r.Rekening, r.Bedrag], false, false)));
+        }
+        else
+        {
+            foreach (var rubriek in lijst)
+            {
+                Rubriek(rijen, rubriek);
+            }
         }
 
         rijen.Add(new RapportRij([$"Totaal {kop.ToLowerInvariant()}", totaal], false, true));

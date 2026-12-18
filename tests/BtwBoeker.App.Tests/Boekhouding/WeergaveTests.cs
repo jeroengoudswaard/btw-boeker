@@ -48,7 +48,7 @@ public sealed class WeergaveTests : IDisposable
         Woorden.Weergave = Weergavemodus.Eenvoudig;
 
         Assert.Equal("Financiën", vm.Titel);
-        Assert.Equal("Definitief", vm.Posten.Single().Status);
+        Assert.Equal("Geboekt", vm.Posten.Single().Status); // besluit 57: concept en geboekt heten in beide weergaven zo
         Assert.Equal("Stand van alle potjes", vm.Rapportkeuzes.Single(r => r.Soort == Rapportsoort.Saldibalans).Naam);
         Assert.Equal(("Uitgave", "Inkomst"), (vm.KaartDebetkop, vm.KaartCreditkop)); // inkomsten- en uitgavenpotje
         vm.KaartRekening = vm.Rekeningkeuzes.Single(r => r.Nummer == 1000);
@@ -78,7 +78,7 @@ public sealed class WeergaveTests : IDisposable
 
         await vm.BoekenCommand.ExecuteAsync(null);
 
-        Assert.StartsWith("Boeking MEM-2026-0002 is definitief", vm.Melding, StringComparison.Ordinal);
+        Assert.StartsWith("Boeking MEM-2026-0002 is geboekt", vm.Melding, StringComparison.Ordinal);
         var stand = await _omgeving.Opslag.LaadAsync(Domain.Administraties.AdministratieSoort.Standaard);
         Assert.Equal("MEM-2026-0002", stand.Posten.Single(p => p.Omschrijving == "Energie juni").Nummer);
     }
@@ -91,17 +91,18 @@ public sealed class WeergaveTests : IDisposable
         var shell = new ShellViewModel(new FakeDatabaseBeheer(), opslag, new FakeDialoogService(), new FakeThemaService(), hulpmiddelen,
             _omgeving.Tijd, NullLogger<ShellViewModel>.Instance);
         await shell.InitialiseerAsync();
-        Assert.Equal(Weergavemodus.Expert, shell.Weergave);
-
-        shell.KiesWeergaveCommand.Execute(Weergavemodus.Eenvoudig);
-
-        Assert.Equal(Weergavemodus.Eenvoudig, shell.Weergave);
+        Assert.Equal(Weergavemodus.Eenvoudig, shell.Weergave); // de standaard (besluit 57)
         Assert.Equal(Weergavemodus.Eenvoudig, hulpmiddelen.Woorden.Weergave);
-        Assert.Equal(Weergavemodus.Eenvoudig, opslag.Instellingen.Weergave);
+
+        shell.KiesWeergaveCommand.Execute(Weergavemodus.Expert);
+
+        Assert.Equal(Weergavemodus.Expert, shell.Weergave);
+        Assert.Equal(Weergavemodus.Expert, hulpmiddelen.Woorden.Weergave);
+        Assert.Equal(Weergavemodus.Expert, opslag.Instellingen.Weergave);
 
         var opnieuw = new ShellViewModel(new FakeDatabaseBeheer(), opslag, new FakeDialoogService(), new FakeThemaService(), FakeBoekhouding.Hulpmiddelen(),
             _omgeving.Tijd, NullLogger<ShellViewModel>.Instance);
         await opnieuw.InitialiseerAsync();
-        Assert.Equal(Weergavemodus.Eenvoudig, opnieuw.Weergave);
+        Assert.Equal(Weergavemodus.Expert, opnieuw.Weergave);
     }
 }

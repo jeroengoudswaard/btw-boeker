@@ -8,6 +8,9 @@ namespace BtwBoeker.Application.Boekhouding;
 /// </summary>
 public static class Grootboek
 {
+    /// <summary>Rekeningen zonder rubriek staan onder dit kopje.</summary>
+    public const string ZonderRubriek = "Overig";
+
     public static IEnumerable<Journaalpost> GeboektePosten(BoekhoudingStand stand, int jaar)
     {
         ArgumentNullException.ThrowIfNull(stand);
@@ -93,5 +96,5 @@ public static class Grootboek
         [.. bedragen
             .GroupBy(b => b.Rekening.Rubriek)
             .OrderBy(g => g.Key?.Volgorde ?? int.MaxValue)
-            .Select(g => new RubriekBedragen(g.Key?.Naam ?? "Overig", [.. g.OrderBy(b => b.Rekening.Nummer)]))];
+            .Select(g => new RubriekBedragen(g.Key?.Naam ?? ZonderRubriek, [.. g.OrderBy(b => b.Rekening.Nummer)]))];
 }

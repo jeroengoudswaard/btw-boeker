@@ -1,0 +1,108 @@
+<UserControl x:Class="BtwBoeker.App.Views.Boekhouding.EenvoudigeBoekingView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:BtwBoeker.App.ViewModels.Boekhouding"
+             xmlns:boek="clr-namespace:BtwBoeker.Application.Boekhouding;assembly=BtwBoeker.Application"
+             mc:Ignorable="d" x:Name="Wortel"
+             d:DataContext="{d:DesignInstance Type=vm:EenvoudigeBoekingViewModel}">
+    <DockPanel>
+        <!-- Vast onderaan: wat er nog ontbreekt, of de knop. Zo is de volgende stap altijd in beeld. -->
+        <StackPanel DockPanel.Dock="Bottom">
+            <TextBlock Text="{Binding Fout}" Style="{StaticResource Toelichting}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.AutomationId="BoekingHint"
+                       Visibility="{Binding Fout, Converter={StaticResource NietNullNaarZichtbaar}}" />
+            <Button Content="Be_waren" ContentTemplate="{StaticResource Toegangstekst}" MinWidth="120" HorizontalAlignment="Left" Margin="0,8,0,0"
+                    Command="{Binding BewaarOpdracht, ElementName=Wortel}" Visibility="{Binding KanBewaren, Converter={StaticResource BoolNaarZichtbaar}}"
+                    ToolTip="Bewaart de boeking als concept; u kunt hem nog wijzigen tot u hem boekt (Ctrl+S)" AutomationProperties.AutomationId="BoekingBewaren" />
+        </StackPanel>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,0,-8,0" Padding="0,0,8,0">
+        <StackPanel>
+            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <RadioButton GroupName="Richting" Content="_Uitgave" ContentTemplate="{StaticResource Toegangstekst}" IsChecked="{Binding IsUitgave}" Margin="0,0,16,0"
+                             ToolTip="U heeft iets gekocht of een nota gekregen" AutomationProperties.AutomationId="BoekingUitgave" />
+                <RadioButton GroupName="Richting" Content="_Inkomst" ContentTemplate="{StaticResource Toegangstekst}" IsChecked="{Binding IsInkomst}"
+                             ToolTip="U krijgt geld, bijvoorbeeld van de verhuur" AutomationProperties.AutomationId="BoekingInkomst" />
+            </StackPanel>
+
+            <Label Content="_Bedrag, inclusief btw" Target="{Binding ElementName=Bedragveld}" Padding="0,0,0,4" />
+            <TextBox x:Name="Bedragveld" Text="{Binding Bedragtekst, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" TextAlignment="Right"
+                     ToolTip="Het totaal onderaan de bon. Krijgt u geld terug (creditnota), zet er dan een minteken voor." AutomationProperties.AutomationId="BoekingBedrag" />
+
+            <Label Content="{Binding Rekeninglabel}" Target="{Binding ElementName=Rekeningveld}" Padding="0,12,0,4" />
+            <ComboBox x:Name="Rekeningveld" ItemsSource="{Binding Rekeningen}" SelectedItem="{Binding GekozenRekening}" IsTextSearchEnabled="True"
+                      ToolTip="Kies wat het beste past. Staat het er niet bij, maak dan een rekening bij Meer… › Rekeningschema." AutomationProperties.AutomationId="BoekingRekening" />
+
+            <Label Content="Bt_w" Target="{Binding ElementName=Btwveld}" Padding="0,12,0,4" />
+            <ComboBox x:Name="Btwveld" ItemsSource="{x:Static vm:BoekingsregelRegel.Btwtarieven}" SelectedItem="{Binding GekozenBtwtarief}" Width="160" HorizontalAlignment="Left"
+                      ToolTip="Kijk op de bon. De meeste dingen zijn 21 %, eten en overnachtingen tot en met 2025 9 %. Bankkosten, verzekeringen en gemeentelijke heffingen hebben geen btw."
+                      AutomationProperties.AutomationId="BoekingBtw" />
+            <TextBlock Text="{Binding Btwuitleg}" Style="{StaticResource Toelichting}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.AutomationId="BoekingBtwuitleg"
+                       Visibility="{Binding Btwuitleg, Converter={StaticResource NietNullNaarZichtbaar}}" />
+            <Button Content="Klopt, de rest heeft geen btw" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding BtwBevestigenCommand}"
+                    Visibility="{Binding IsBtwTeBevestigen, Converter={StaticResource BoolNaarZichtbaar}}"
+                    ToolTip="Alleen als op de bon echt iets zonder btw staat. Kies anders hierboven zelf de btw." AutomationProperties.AutomationId="BoekingBtwBevestigen" />
+
+            <Label Content="{Binding Datumlabel}" Target="{Binding ElementName=Datumveld}" Padding="0,12,0,4" />
+            <DatePicker x:Name="Datumveld" SelectedDate="{Binding Datum}" Width="160" HorizontalAlignment="Left"
+                        ToolTip="De datum op de bon, nota of afrekening, niet de dag dat er is betaald: die datum bepaalt in welke aangifte de btw valt. Was een overnachting nog in 2025, kies dan zelf 9 %." AutomationProperties.AutomationId="BoekingDatum" />
+
+            <Label Content="_Omschrijving" Target="{Binding ElementName=Omschrijvingveld}" Padding="0,12,0,4" />
+            <TextBox x:Name="Omschrijvingveld" Text="{Binding Omschrijving, UpdateSourceTrigger=PropertyChanged}" MaxLength="200"
+                     ToolTip="Zodat u het later terugvindt, bijvoorbeeld Energie november" AutomationProperties.AutomationId="BoekingOmschrijving" />
+
+            <!-- Alleen bij een inkomst: een verhuurorganisatie houdt vaak commissie in voordat ze uitbetaalt. -->
+            <StackPanel Visibility="{Binding IsInkomst, Converter={StaticResource BoolNaarZichtbaar}}" Margin="0,12,0,0">
+                <ItemsControl ItemsSource="{Binding Inhoudingen}" Focusable="False" AutomationProperties.Name="Ingehouden kosten">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:InhoudingRegel}">
+                            <Border Style="{StaticResource Kaart}" Margin="0,0,0,8">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right" FontFamily="{StaticResource Pictogrammen}" Content="&#xE74D;" Padding="8,4" ToolTip="Weghalen" AutomationProperties.Name="Ingehouden kosten weghalen"
+                                                Command="{Binding DataContext.InhoudingVerwijderenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                                        <TextBlock Text="Ingehouden, inclusief btw" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <TextBox Text="{Binding Bedragtekst, UpdateSourceTrigger=PropertyChanged}" Width="160" HorizontalAlignment="Left" TextAlignment="Right" Margin="0,4,0,8" AutomationProperties.Name="Ingehouden bedrag" />
+                                    <ComboBox ItemsSource="{Binding Rekeningen}" SelectedItem="{Binding GekozenRekening}" Margin="0,0,0,8" ToolTip="Waar de ingehouden kosten voor waren, bijvoorbeeld commissie of schoonmaak" AutomationProperties.Name="Waarvoor ingehouden" />
+                                    <ComboBox ItemsSource="{x:Static vm:BoekingsregelRegel.Btwtarieven}" SelectedItem="{Binding GekozenBtwtarief}" Width="160" HorizontalAlignment="Left" ToolTip="De btw op de ingehouden kosten; die krijgt u terug" AutomationProperties.Name="Btw op de ingehouden kosten" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Text="{Binding Nettotekst}" TextWrapping="Wrap" Margin="0,0,0,4" AutomationProperties.AutomationId="BoekingNetto"
+                           Visibility="{Binding Nettotekst, Converter={StaticResource NietNullNaarZichtbaar}}" />
+                <Button Content="Er is iets ingehouden…" Style="{StaticResource Linkknop}" HorizontalAlignment="Left" Command="{Binding InhoudingToevoegenCommand}"
+                        ToolTip="Bijvoorbeeld commissie of schoonmaak die de verhuurorganisatie al van de huur heeft afgehaald" AutomationProperties.AutomationId="BoekingInhouding" />
+            </StackPanel>
+
+            <StackPanel Margin="0,12,0,0">
+                <TextBlock Text="{Binding Betaaldtekst}" Margin="0,0,0,4" />
+                <RadioButton GroupName="Betaald" Content="{Binding Banktekst}" Margin="0,0,0,4" IsChecked="{Binding Betaald, Converter={StaticResource Keuze}, ConverterParameter={x:Static boek:Betaalwijze.Bank}}"
+                             ToolTip="De app zoekt de betaling er later zelf bij, als u het bankafschrift inleest" AutomationProperties.AutomationId="BoekingBank" />
+                <RadioButton GroupName="Betaald" Content="{Binding Privetekst}" Margin="0,0,0,4" IsChecked="{Binding Betaald, Converter={StaticResource Keuze}, ConverterParameter={x:Static boek:Betaalwijze.Prive}}"
+                             ToolTip="Met uw eigen geld of eigen rekening, die niet in deze app staat" AutomationProperties.AutomationId="BoekingPrive" />
+                <RadioButton GroupName="Betaald" Content="Contant, via de kas" IsChecked="{Binding Betaald, Converter={StaticResource Keuze}, ConverterParameter={x:Static boek:Betaalwijze.Contant}}"
+                             Visibility="{Binding HeeftKas, Converter={StaticResource BoolNaarZichtbaar}}" ToolTip="Het geld gaat uit of in de kas van het huisje" AutomationProperties.AutomationId="BoekingContant" />
+            </StackPanel>
+
+            <Expander Header="Zo wordt het geboekt" Margin="0,16,0,0" AutomationProperties.AutomationId="BoekingVoorbeeld">
+                <StackPanel Margin="0,8,0,0">
+                    <ItemsControl ItemsSource="{Binding Voorbeeld}" Focusable="False">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="0,0,0,4" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Style="{StaticResource Toelichting}" TextWrapping="Wrap"
+                               Text="Elke boeking heeft twee kanten: waar het geld voor was en waar het vandaan kwam. De app vult beide kanten in, dus ze kloppen altijd." />
+                    <Button Content="Zelf debet en credit invullen" Style="{StaticResource Linkknop}" HorizontalAlignment="Left" Margin="0,8,0,0" Command="{Binding ZelfOpdracht, ElementName=Wortel}"
+                            ToolTip="Voor bijzondere boekingen, zoals afschrijvingen of privégebruik" AutomationProperties.AutomationId="BoekingZelf" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+    </DockPanel>
+</UserControl>

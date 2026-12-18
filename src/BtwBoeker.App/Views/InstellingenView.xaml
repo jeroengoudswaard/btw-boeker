@@ -4,6 +4,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="clr-namespace:BtwBoeker.App.ViewModels"
+             xmlns:btw="clr-namespace:BtwBoeker.Domain.Financien.Btw;assembly=BtwBoeker.Domain"
              xmlns:inst="clr-namespace:BtwBoeker.Application.Instellingen;assembly=BtwBoeker.Application"
              mc:Ignorable="d"
              d:DataContext="{d:DesignInstance Type=vm:InstellingenViewModel}"
@@ -38,6 +39,22 @@
                 </Grid>
             </Border>
 
+            <TextBlock Text="Btw-aangifte" Style="{StaticResource Sectietitel}" Margin="0,0,0,8" />
+            <Border Style="{StaticResource Kaart}" Margin="0,0,0,24">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton GroupName="Tijdvak" Content="Per _kwartaal" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,16,0"
+                                     IsChecked="{Binding GekozenTijdvaksoort, Converter={StaticResource Keuze}, ConverterParameter={x:Static btw:Btwtijdvaksoort.Kwartaal}}"
+                                     ToolTip="Vier keer per jaar aangifte doen, uiterlijk een maand na elk kwartaal" AutomationProperties.AutomationId="TijdvakKwartaal" />
+                        <RadioButton GroupName="Tijdvak" Content="Per _maand" ContentTemplate="{StaticResource Toegangstekst}"
+                                     IsChecked="{Binding GekozenTijdvaksoort, Converter={StaticResource Keuze}, ConverterParameter={x:Static btw:Btwtijdvaksoort.Maand}}"
+                                     ToolTip="Elke maand aangifte doen, uiterlijk een maand later" AutomationProperties.AutomationId="TijdvakMaand" />
+                    </StackPanel>
+                    <TextBlock Style="{StaticResource Toelichting}" Margin="0,4,0,0" TextWrapping="Wrap"
+                               Text="De Belastingdienst bepaalt dit; u ziet het in Mijn Belastingdienst Zakelijk. De meeste ondernemers doen aangifte per kwartaal." />
+                </StackPanel>
+            </Border>
+
             <TextBlock Text="Uiterlijk" Style="{StaticResource Sectietitel}" Margin="0,0,0,8" />
             <Border Style="{StaticResource Kaart}">
                 <Grid DataContext="{Binding DataContext, RelativeSource={RelativeSource AncestorType=Window}}">
@@ -66,10 +83,10 @@
                     <StackPanel Grid.Row="1" Grid.Column="1" Orientation="Horizontal" Margin="0,16,0,0">
                         <RadioButton GroupName="Weergave" Content="_Expert" ContentTemplate="{StaticResource Toegangstekst}" Margin="0,0,16,0"
                                      IsChecked="{Binding GekozenWeergave, Converter={StaticResource Keuze}, ConverterParameter={x:Static inst:Weergavemodus.Expert}}"
-                                     AutomationProperties.AutomationId="WeergaveExpert" />
+                                     ToolTip="Woorden uit het boekhouden, zoals Journaal en Grootboekkaart" AutomationProperties.AutomationId="WeergaveExpert" />
                         <RadioButton GroupName="Weergave" Content="Een_voudig" ContentTemplate="{StaticResource Toegangstekst}"
                                      IsChecked="{Binding GekozenWeergave, Converter={StaticResource Keuze}, ConverterParameter={x:Static inst:Weergavemodus.Eenvoudig}}"
-                                     AutomationProperties.AutomationId="WeergaveEenvoudig" />
+                                     ToolTip="Gewone woorden voor wie zelden boekt; de boekhouding zelf is hetzelfde" AutomationProperties.AutomationId="WeergaveEenvoudig" />
                     </StackPanel>
                     <TextBlock Grid.Row="2" Grid.Column="1" Style="{StaticResource Toelichting}" Margin="0,4,0,0" TextWrapping="Wrap"
                                Text="Eenvoudig gebruikt woorden als uitgave en inkomst in plaats van debet en credit. Ook te kiezen in het menu Beeld." />

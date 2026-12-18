@@ -163,6 +163,90 @@ public sealed class BoekhoudingDienstTests : IAsyncDisposable
         Assert.Equal(RekeningRol.Reserve, _data.Rekeningen.Single(r => r.Nummer == 650).Rol);
     }
 
+    /// <summary>Besluiten 46 en 49: de rollen voor btw, debiteuren en crediteuren komen elk één keer voor, net als de reserve.</summary>
+    [Theory]
+    [InlineData(RekeningRol.TeBetalenBtw)]
+    [InlineData(RekeningRol.Voorbelasting)]
+    [InlineData(RekeningRol.Debiteuren)]
+    [InlineData(RekeningRol.Crediteuren)]
+    public async Task Rollen_voor_btw_debiteuren_en_crediteuren_komen_een_keer_voor(RekeningRol rol)
+    {
+        await _dienst.BewaarRekeningAsync(Adm, new RekeningInvoer(null, 1500, "Eerste", null, RekeningSoort.Balans, rol, true));
+        await _dienst.BewaarRekeningAsync(Adm, new RekeningInvoer(null, 1501, "Tweede", null, RekeningSoort.Balans, rol, true));
+
+        Assert.Equal(RekeningRol.Geen, _data.Rekeningen.Single(r => r.Nummer == 1500).Rol);
+        Assert.Equal(rol, _data.Rekeningen.Single(r => r.Nummer == 1501).Rol);
+    }
+
+    /// <summary>Boekt 10,00 + 2,10 btw van de bank en geeft de rekening Voorbelasting.</summary>
+    private Grootboekrekening BoekMetVoorbelasting()
+    {
+        var voorbelasting = _data.Rekening(1520, "Voorbelasting", RekeningSoort.Balans, null, RekeningRol.Voorbelasting);
+        var code = new Domain.Financien.Btw.BtwCode(Domain.Financien.Btw.BtwSoort.Voorbelasting, 21);
+        var post = new Journaalpost(Adm, _data.Memoriaal, new DateOnly(2026, 5, 1), "Energie mei");
+        post.Wijzig(_data.Memoriaal, post.Datum, post.Omschrijving,
+        [
+            new RegelInvoer(_data.Energie, null, new Bedrag(1000), Bedrag.Nul, code),
+            new RegelInvoer(voorbelasting, null, new Bedrag(210), Bedrag.Nul, code),
+            new RegelInvoer(_data.Bank, null, Bedrag.Nul, new Bedrag(1210)),
+        ]);
+        post.Boek(1, new DateTime(2026, 5, 1, 12, 0, 0, DateTimeKind.Utc));
+        _data.Posten.Add(post);
+        return voorbelasting;
+    }
+
+    [Fact]
+    public async Task Een_jaar_met_een_btw_saldo_kan_worden_afgesloten()
+    {
+        var voorbelasting = BoekMetVoorbelasting();
+
+        await _dienst.SluitBoekjaarAsync(Adm, 2026);
+
+        var opening = _data.Posten.Single(p => p.Soort == PostSoort.Openingsbalans);
+        Assert.Equal(210, opening.Regels.Single(r => r.Rekening == voorbelasting).Saldo);
+    }
+
+    /// <summary>Een btw-rol verplaatsen zou oude btw-regels als grondslag laten tellen; dat kan niet als er al btw op staat.</summary>
+    [Fact]
+    public async Task Een_btw_rol_verhuist_niet_meer_als_er_btw_op_de_rekening_staat()
+    {
+        var voorbelasting = BoekMetVoorbelasting();
+
+        var fout = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _dienst.BewaarRekeningAsync(Adm, new RekeningInvoer(null, 1521, "Andere", null, RekeningSoort.Balans, RekeningRol.Voorbelasting, true)));
+        Assert.Contains("1520", fout.Message, StringComparison.Ordinal);
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            _dienst.BewaarRekeningAsync(Adm, new RekeningInvoer(voorbelasting.Id, 1520, "Voorbelasting", null, RekeningSoort.Balans, RekeningRol.Geen, true)));
+        Assert.Equal(RekeningRol.Voorbelasting, voorbelasting.Rol);
+    }
+
+    /// <summary>Besluit 52: op verzoek maakt de app rekeningen voor een rol; een bestaande rekening met die naam krijgt de rol.</summary>
+    [Fact]
+    public async Task Rekeningen_voor_rollen_worden_op_verzoek_gemaakt_op_een_vrij_nummer()
+    {
+        var bestaand = _data.Rekening(1505, "Te betalen btw", RekeningSoort.Balans, null);
+        _data.Rekening(1510, "Iets anders", RekeningSoort.Balans, null);
+
+        await _dienst.ZorgVoorRekeningenAsync(Adm, [RekeningRol.TeBetalenBtw, RekeningRol.Voorbelasting]);
+        await _dienst.ZorgVoorRekeningenAsync(Adm, [RekeningRol.TeBetalenBtw, RekeningRol.Voorbelasting]); // nog eens verandert niets
+
+        Assert.Equal(RekeningRol.TeBetalenBtw, bestaand.Rol);
+        Assert.Equal(1511, _data.Rekeningen.Single(r => r.Rol == RekeningRol.Voorbelasting).Nummer);
+    }
+
+    /// <summary>Besluit 49 (B1): een post via de dienst bewaart de btw-code per regel.</summary>
+    [Fact]
+    public async Task Een_concept_bewaart_de_btw_code_per_regel()
+    {
+        var code = new Domain.Financien.Btw.BtwCode(Domain.Financien.Btw.BtwSoort.Voorbelasting, 21);
+        var id = await _dienst.BewaarConceptAsync(Adm, new PostInvoer(null, _data.Memoriaal.Id, new DateOnly(2026, 5, 1), "Energie mei",
+            [new RegelInvoerId(_data.Energie.Id, null, new Bedrag(10000), Bedrag.Nul, code), new RegelInvoerId(_data.Bank.Id, null, Bedrag.Nul, new Bedrag(10000))]));
+
+        var post = _data.Posten.Single(p => p.Id == id);
+        Assert.Equal(code, post.Regels.Single(r => r.Rekening == _data.Energie).Btw);
+        Assert.Equal(Domain.Financien.Btw.BtwCode.Geen, post.Regels.Single(r => r.Rekening == _data.Bank).Btw);
+    }
+
     [Fact]
     public async Task Soort_wijzigen_kan_niet_als_er_boekingen_zijn()
     {

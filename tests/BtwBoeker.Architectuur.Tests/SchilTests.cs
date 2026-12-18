@@ -97,7 +97,7 @@ public partial class SchilTests
         Assert.DoesNotContain("in de lijst.", xaml, StringComparison.Ordinal);
         Assert.DoesNotContain("T.Tekst.SelecteerPost", xaml, StringComparison.Ordinal);
         var panelen = Detailpaneel().Matches(xaml).Select(m => m.Value).ToList();
-        Assert.Equal(7, panelen.Count); // Journaal, Bank, Bonnen, Boekingsregels, Relaties, Rekeningschema, Boekjaren (besluit 40)
+        Assert.Equal(8, panelen.Count); // Journaal (post en eenvoudige boeking, besluit 52), Bank, Bonnen, Boekingsregels, Relaties, Rekeningschema, Boekjaren (besluit 40)
         Assert.All(panelen, p => Assert.Contains("SluitOpdracht=\"{Binding", p, StringComparison.Ordinal));
         Assert.Contains("Key=\"Escape\"", xaml, StringComparison.Ordinal);
     }

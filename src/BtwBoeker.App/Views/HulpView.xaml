@@ -1,0 +1,65 @@
+<UserControl x:Class="BtwBoeker.App.Views.HulpView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:BtwBoeker.App.ViewModels"
+             xmlns:hulp="clr-namespace:BtwBoeker.Application.Hulp;assembly=BtwBoeker.Application"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:HulpViewModel}"
+             AutomationProperties.Name="Hulp" AutomationProperties.AutomationId="Hulp">
+    <!-- Besluiten 36 en 54: hulp bij de pagina, stap voor stap; de teksten staan in Hulpboek. -->
+    <DockPanel Margin="24,24,8,16">
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,16,12">
+            <Button DockPanel.Dock="Right" Style="{StaticResource Sluitkruisje}" Command="{Binding SluitCommand}" VerticalAlignment="Top"
+                    ToolTip="Hulp sluiten (F1)" AutomationProperties.Name="Hulp sluiten" AutomationProperties.AutomationId="HulpSluiten" />
+            <TextBlock Text="{Binding Titel}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" AutomationProperties.AutomationId="HulpTitel" AutomationProperties.HeadingLevel="Level2" />
+        </DockPanel>
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,16,0">
+                <TextBlock Text="{Binding Inleiding}" TextWrapping="Wrap" Margin="0,0,0,16" />
+                <TextBlock Text="{Binding Melding}" TextWrapping="Wrap" Style="{StaticResource Toelichting}" Margin="0,0,0,12" AutomationProperties.LiveSetting="Polite" AutomationProperties.AutomationId="HulpMelding"
+                           Visibility="{Binding Melding, Converter={StaticResource NietNullNaarZichtbaar}}" />
+                <ItemsControl ItemsSource="{Binding Stappen}" Focusable="False" AutomationProperties.Name="Stappen">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:Hulpregel}">
+                            <StackPanel Margin="0,0,0,16">
+                                <TextBlock Text="{Binding Titel}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="{Binding Tekst}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                <Button Content="Waar?" Style="{StaticResource Linkknop}" HorizontalAlignment="Left" ToolTip="Laat even zien waar dit op het scherm staat"
+                                        Command="{Binding DataContext.AanwijzenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                        AutomationProperties.Name="{Binding Titel, StringFormat='Aanwijzen: {0}'}"
+                                        Visibility="{Binding KanAanwijzen, Converter={StaticResource BoolNaarZichtbaar}}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Visibility="{Binding HeeftVragen, Converter={StaticResource BoolNaarZichtbaar}}">
+                    <TextBlock Text="Veelgestelde vragen" FontWeight="SemiBold" Style="{StaticResource Toelichting}" Margin="0,0,0,8" />
+                    <ItemsControl ItemsSource="{Binding Vragen}" Focusable="False" AutomationProperties.Name="Veelgestelde vragen">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type hulp:Hulpvraag}">
+                                <StackPanel Margin="0,0,0,12">
+                                    <TextBlock Text="{Binding Vraag}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                    <TextBlock Text="{Binding Antwoord}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <TextBlock Text="Meer hulp" FontWeight="SemiBold" Style="{StaticResource Toelichting}" Margin="0,8,0,4" />
+                <ItemsControl ItemsSource="{Binding Keuzes}" Focusable="False" AutomationProperties.Name="Meer hulp">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:Hulpkeuze}">
+                            <Button Content="{Binding Titel}" Style="{StaticResource Linkknop}" HorizontalAlignment="Left"
+                                    Command="{Binding DataContext.OpenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding Sleutel}"
+                                    AutomationProperties.AutomationId="{Binding Sleutel, StringFormat=Hulp_{0}}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</UserControl>

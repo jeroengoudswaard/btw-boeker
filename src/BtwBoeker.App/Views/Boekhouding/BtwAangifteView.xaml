@@ -1,0 +1,87 @@
+<UserControl x:Class="BtwBoeker.App.Views.Boekhouding.BtwAangifteView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:g="clr-namespace:BtwBoeker.App.Views.Gedeeld"
+             xmlns:vm="clr-namespace:BtwBoeker.App.ViewModels.Boekhouding"
+             mc:Ignorable="d"
+             d:DataContext="{d:DesignInstance Type=vm:BtwAangifteViewModel}"
+             AutomationProperties.AutomationId="BtwAangifte">
+    <!-- Besluit 51: drie stappen onder elkaar; elke stap zegt wat er moet gebeuren, zodat u na een kwartaal niets hoeft te onthouden. -->
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel MaxWidth="760" HorizontalAlignment="Left">
+            <g:LeegScherm Lijst="Btwrekeningen" Titel="Btw bijhouden" Knoptekst="Btw-rekeningen maken" Opdracht="{Binding MaakRekeningenCommand}"
+                          Tekst="De app houdt de btw bij op twee aparte rekeningen: wat u moet betalen en wat u terugkrijgt. Die zijn er nog niet. Eén klik en ze staan klaar."
+                          Visibility="{Binding IsBtwrekeningNodig, Converter={StaticResource BoolNaarZichtbaar}}" />
+
+            <StackPanel Visibility="{Binding IsBtwrekeningNodig, Converter={StaticResource OnwaarNaarZichtbaar}}">
+                <TextBlock Text="{Binding Totaaltitel}" Style="{StaticResource Toelichting}" />
+                <TextBlock Text="{Binding Totaaltekst}" FontSize="32" FontWeight="SemiBold" AutomationProperties.AutomationId="BtwTotaal" />
+                <TextBlock Text="{Binding Termijntekst}" TextWrapping="Wrap" AutomationProperties.AutomationId="BtwTermijn" AutomationProperties.LiveSetting="Polite" />
+                <TextBlock Text="{Binding Eerdertekst}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.AutomationId="BtwEerder"
+                           Visibility="{Binding Eerdertekst, Converter={StaticResource NietNullNaarZichtbaar}}" />
+                <TextBlock Text="{Binding Nagekomentekst}" TextWrapping="Wrap" Margin="0,8,0,0" AutomationProperties.AutomationId="BtwNagekomen"
+                           Visibility="{Binding Nagekomentekst, Converter={StaticResource NietNullNaarZichtbaar}}" />
+
+                <TextBlock Text="1  Controleren" Style="{StaticResource Sectietitel}" Margin="0,24,0,8" />
+                <TextBlock Text="✓ Alles is verwerkt." Visibility="{Binding IsAllesVerwerkt, Converter={StaticResource BoolNaarZichtbaar}}" />
+                <ItemsControl ItemsSource="{Binding Controlepunten}" Focusable="False" AutomationProperties.Name="Nog te doen voor de aangifte" AutomationProperties.AutomationId="BtwControlepunten">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="{x:Type vm:Controlepunt}">
+                            <WrapPanel Margin="0,0,0,4">
+                                <TextBlock Text="{Binding Tekst}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0" />
+                                <Button Content="{Binding Knoptekst}" Style="{StaticResource Linkknop}" VerticalAlignment="Center"
+                                        Command="{Binding DataContext.NaarCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}" />
+                            </WrapPanel>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="2  Overnemen in Mijn Belastingdienst Zakelijk" TextWrapping="Wrap" Style="{StaticResource Sectietitel}" Margin="0,24,0,8" />
+                <TextBlock Style="{StaticResource Toelichting}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Log in, kies de aangifte omzetbelasting en vul deze bedragen in. De andere vakken laat u leeg." />
+                <Border Style="{StaticResource Kaart}">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="48" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="96" />
+                                <ColumnDefinition Width="96" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="2" Text="Omzet" TextAlignment="Right" Style="{StaticResource Toelichting}" />
+                            <TextBlock Grid.Column="3" Text="Btw" TextAlignment="Right" Style="{StaticResource Toelichting}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Regels}" Focusable="False" AutomationProperties.Name="Rubrieken" AutomationProperties.AutomationId="BtwRubrieken">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="{x:Type vm:AangifteRegel}">
+                                    <Grid Margin="0,4" ToolTip="{Binding Exact}" Background="Transparent">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="48" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="96" />
+                                            <ColumnDefinition Width="96" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="{Binding Code}" FontWeight="SemiBold" />
+                                        <TextBlock Grid.Column="1" Text="{Binding Naam}" TextWrapping="Wrap" />
+                                        <TextBlock Grid.Column="2" Text="{Binding Omzet}" TextAlignment="Right" />
+                                        <TextBlock Grid.Column="3" Text="{Binding Btw}" TextAlignment="Right" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="3  Klaar" Style="{StaticResource Sectietitel}" Margin="0,24,0,8" />
+                <TextBlock Style="{StaticResource Toelichting}" TextWrapping="Wrap" Margin="0,0,0,8"
+                           Text="Aangegeven en betaald? Markeer het hier. De app waarschuwt als er daarna nog iets in dit tijdvak wordt geboekt." />
+                <Button Content="_Markeer als aangegeven" ContentTemplate="{StaticResource Toegangstekst}" Style="{DynamicResource AccentButtonStyle}" HorizontalAlignment="Left"
+                        Command="{Binding MarkeerCommand}" Visibility="{Binding KanMarkeren, Converter={StaticResource BoolNaarZichtbaar}}" ToolTip="Doe dit nadat u de aangifte heeft verstuurd. De app onthoudt de bedragen en waarschuwt als er later nog btw bij komt." AutomationProperties.AutomationId="BtwMarkeren" />
+                <Button Content="Toch nog niet aangegeven" Style="{StaticResource Linkknop}" HorizontalAlignment="Left"
+                        Command="{Binding HeropenCommand}" Visibility="{Binding KanHeropenen, Converter={StaticResource BoolNaarZichtbaar}}" ToolTip="Haalt de markering weg; aan uw boekingen verandert niets" AutomationProperties.AutomationId="BtwHeropenen" />
+            </StackPanel>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

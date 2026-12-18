@@ -33,6 +33,21 @@ public class OnderdeelkleurenTests
         }
     }
 
+    /// <summary>Besluit 55: de toelichtingen dragen de uitleg, dus die moeten goed leesbaar zijn (WCAG AA).</summary>
+    [Fact]
+    public void De_kleur_van_toelichtingen_haalt_4_5_op_1_in_licht_en_donker()
+    {
+        static Kleur Van(bool isDonker)
+        {
+            var kleur = Diensten.WpfThemaService.Toelichting(isDonker).Color;
+            Assert.Equal(0xFF, kleur.A);
+            return new Kleur(kleur.R, kleur.G, kleur.B);
+        }
+
+        Assert.True(Van(isDonker: false).Contrastverhouding(new Kleur(0xF3, 0xF3, 0xF3)) >= 4.5);
+        Assert.True(Van(isDonker: true).Contrastverhouding(DonkereKaart) >= 4.5);
+    }
+
     [Fact]
     public void De_tint_is_de_kleur_voor_16_procent_over_de_grond()
     {

@@ -10,6 +10,7 @@ public static class Navigatietellers
 {
     private static readonly Dictionary<Startkaartsoort, string> Onderdelen = new()
     {
+        [Startkaartsoort.Btw] = "Boekhouding.Btw",
         [Startkaartsoort.Bank] = "Boekhouding.Bank",
         [Startkaartsoort.Concepten] = "Boekhouding.Journaal",
         [Startkaartsoort.Postvak] = "Boekhouding.Postvak",

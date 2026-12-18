@@ -1,6 +1,6 @@
 # BTW-Boeker: projectrichtlijnen
 
-BTW-Boeker is een Windows-desktopapplicatie voor een eenvoudige financiële administratie met btw: facturen en bonnen invoeren, de boekhouding bijhouden en de btw-aangifte per maand voorbereiden. Het eerste gebruik is de verhuur van een tweede huisje op een Landal-park (huurafrekeningen, parkbijdragen, energie).
+BTW-Boeker is een Windows-desktopapplicatie voor een eenvoudige financiële administratie met btw: facturen en bonnen invoeren, de boekhouding bijhouden en de btw-aangifte per kwartaal of per maand voorbereiden. Het eerste gebruik is de verhuur van een tweede huisje op een Landal-park (huurafrekeningen, parkbijdragen, energie).
 
 ## Rol
 
@@ -46,12 +46,13 @@ Elk featurevoorstel en elk stuk code wordt beoordeeld door deze rollen. Toon hun
 - **Mappen:** `src/BtwBoeker.{Domain,Application,Infrastructure,App}`, `tests/` (xUnit, FlaUI voor UI), `installer/` (WiX), `.github/` (CI en release), `docs/`.
 - **Opslag:** `.btwdb` met sleutelbestand ernaast, back-up `.btwbackup`, sjabloon `.btwsjabloon` (besluit 4). Een bestaande database, sleutel of back-up wordt nooit verwijderd, hernoemd of overschreven.
 - **Boekhouding:** dubbel boekhouden; alleen geboekte posten tellen en een geboekte post is onveranderlijk (besluit 7). Bedragen in hele centen, afronden op de helft naar boven (besluit 17).
-- **Btw:** aangifte alleen per maand (9); per boekingsregel 21 %, 9 % of 0 %, inclusief of exclusief (10–11); verhuur volgt de verblijfsdatum (12); maandrapport `TeBetalen = omzet-btw + correctie − voorbelasting` (13); geen automatisch indienen (14); privégebruik handmatig (15, 23).
+- **Btw:** aangifte per kwartaal (standaard) of per maand (51); per boekingsregel 21 %, 9 % of 0 %, inclusief of exclusief (10–11); verhuur volgt de verblijfsdatum (12); maandrapport `TeBetalen = omzet-btw + correctie − voorbelasting` (13); geen automatisch indienen (14); privégebruik handmatig (15, 23).
+- **Boeken:** in gewone woorden, de app maakt debet en credit (52); elk scherm heeft één volgende handeling in beeld (55). De gebruiker boekt eens per kwartaal: alles moet zonder voorkennis te volgen zijn.
 - **Navigatie en schermen:** platte navigatie (33), Expert en Eenvoudig met één woordenlijst (34), lijst en detail (38).
 
 ## Waar staat wat
 
-- `docs/BESLUITEN.md`: alle besluiten (nu t/m 43). Zoek vóór een ontwerp de besluiten over het onderwerp op; nieuwe besluiten daar toevoegen.
+- `docs/BESLUITEN.md`: alle besluiten (nu t/m 61). Zoek vóór een ontwerp de besluiten over het onderwerp op; nieuwe besluiten daar toevoegen.
 - `docs/HISTORIE.md`: wat per versie en per stap is gebouwd, getest en uitgebracht, en de planning bij de start.
 - `docs/UX-REVIEW.md`: UX-review ronde 1 en de volgorde van ronde 2.
 - `docs/ARCHITECTUUR.md`, `docs/PUBLICEREN.md`, `README.md` (bouwen, testen, snelheidsmeting), `CHANGELOG.md`.
@@ -65,12 +66,13 @@ Elk featurevoorstel en elk stuk code wordt beoordeeld door deze rollen. Toon hun
 - **Bekend onbetrouwbaar:** `VerbindingTests` (snelheidsbudget) faalt soms op een drukke pc of op de GitHub-runner; herhalen.
 - **Productnaam:** `ProductnaamTests` verbiedt de oude productnaam en woorden uit het oude domein in elk bestand, ook in documentatie; noem het oude product "het moederproduct" (besluiten 31 en 32).
 - **Git en GitHub:** commitbericht als UTF-8 zonder BOM. Committen, pushen, mergen en een tag zetten alleen op verzoek; een tag `v*` start de release (MSI, zip en de website).
-- **Hulp per onderdeel:** gelijk houden met het moederproduct (besluit 36); een betere versie daar komt hier terug.
+- **Hulp per onderdeel:** teksten in `Hulpboek.cs`; na een wijziging `docs/HANDLEIDING.md` opnieuw maken met `BTWBOEKER_HANDLEIDING=1` (besluit 54). Gelijk houden met het moederproduct (besluit 36); een betere versie daar komt hier terug.
 
 ## Huidige stand (bijwerken na elke sessie)
 
-- **Uitgebracht:** v0.22.0, UX-review ronde 2 stappen 3 t/m 6: lijst en detail, acties volgens status, gewone taal en direct bewaren (2026-11-19, na het zetten van de tag `v0.22.0`).
-- **Klaar, nog niet uitgebracht:** niets; alles staat in `main` en in v0.22.0.
-- **Volgende:** de hulp per onderdeel (besluit 36), de XAF-import (stap 2b, besluit 25, stash op branch `xaf-import`; de besluiten daar krijgen de volgende vrije nummers), met de gemengde betaalrekening (besluit 39) en de btw-integratie (planning stap 3).
-- **Nagaan:** de app sloot één keer in Eenvoudig niet binnen de tijd af na het rondkijken, en op 2026-11-18 één keer na `Tellers_en_bankkeuze_volgen_het_regels_toepassen` (de twee volgende UI-tests faalden daardoor mee; los groen); snelheidsmeting en schermafbeeldingen faalden één keer samen in één run.
+- **Uitgebracht:** v0.21.0 (2026-11-16); die staat op de website.
+- **In `main`, nog niet uitgebracht:** v0.22.0, UX-review ronde 2 stappen 3 t/m 6: lijst en detail, acties volgens status, gewone taal en direct bewaren, en het juiste bedrag van de bon (2026-11-19). De tag `v0.22.0` is nooit gezet.
+- **Op branch `btw` (PR #16), nog niet gemerged:** btw fasen B1 t/m B4, eenvoudig boeken, hulp, de eenvoudsronde, de 18 opgeloste reviewbevindingen, *Beginnen voor een vakantiehuis* en *Eenvoudig* als standaard (besluiten 44–61). Op de samengevoegde versie (2026-12-18): zonder UI 747/747 en UI 13/13 groen.
+- **Volgende:** de gebruiker beslist over mergen en uitbrengen. Daarna de XAF-import (stap 2b, besluit 25, stash op branch `xaf-import`; de besluiten daar krijgen de volgende vrije nummers) met de gemengde betaalrekening (besluit 39), en facturen met sjablonen (F1–F5, deels overbodig door besluit 53). De verblijfsperiode (B2b) is vervallen (besluit 58).
+- **Nagaan:** `BtwBoeker.App.Tests` liep op 2026-12-17 één keer vast op de GitHub-runner (PR #16, ruim 8 minuten, run afgebroken); herhaald groen, en lokaal elf keer groen, ook met weinig kernen of threads. Oorzaak onbekend; de CI draait zonder `--blame-hang`, dus welke test het was is niet te zien. De app sloot één keer in Eenvoudig niet binnen de tijd af na het rondkijken, en op 2026-11-18 één keer na `Tellers_en_bankkeuze_volgen_het_regels_toepassen` (de twee volgende UI-tests faalden daardoor mee; los groen); snelheidsmeting en schermafbeeldingen faalden één keer samen in één run.
 - **Later:** Linux via Blazor Server lokaal (besluit 29), eerst een ontwerp.

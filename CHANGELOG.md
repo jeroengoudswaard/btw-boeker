@@ -4,6 +4,65 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
 
 ## [Onuitgebracht]
 
+### Toegevoegd
+- **Beginnen voor een vakantiehuis** (besluit 56): één knop zet de rekeningen klaar. Bij het eerste bankafschrift is de rekening *Bank* al gekozen.
+- **Btw-aangifte, per kwartaal of per maand** (besluit 51). Een eigen pagina onder Start.
+  - Drie stappen: controleren of alles meetelt, de bedragen overnemen in Mijn Belastingdienst Zakelijk, betalen en markeren.
+  - Hele euro's, afgerond in uw voordeel; de centen staan in de tooltip.
+  - Komt er na het markeren nog btw bij, dan zegt de app hoeveel.
+  - Per kwartaal of per maand kiest u bij Instellingen; standaard is per kwartaal.
+- **Boeken in gewone woorden** (besluit 52). *Nieuwe boeking* vraagt bedrag, waarvoor, btw en hoe betaald. De app maakt er debet en credit van en laat zien hoe.
+  - De afrekening van een verhuurorganisatie: ook wat er is ingehouden, zoals commissie en schoonmaak.
+  - Uit eigen zak betaald, of privé van de rekening van het huisje: elk één klik.
+  - De app weet het btw-tarief van de vorige keer en maakt ontbrekende rekeningen zelf aan.
+  - Bij Bank herkent de app de betaling van een nota die al is ingevoerd, en van de btw.
+- **Start is een stappenplan**: vijf vaste stappen van bankafschrift tot aangifte, met wat nu moet.
+- **Boeking maken van een bon** (besluit 53): datum, bedrag en btw (ook 9 % en 21 % samen) zijn al ingevuld en de bon hangt er meteen aan.
+- **Hulp in de app** (besluiten 36 en 54): F1 of *?* opent uitleg bij het scherm, met *Waar?* om de knop te laten oplichten. Ook: uw kwartaal in vijf stappen, boekingsvoorbeelden, btw-regels en begrippen. Dezelfde tekst staat in `docs/HANDLEIDING.md`.
+- Tooltips bij alles wat met boeken te maken heeft.
+- **Btw invoeren, fase 2** (besluit 50).
+  - In het journaal heeft elke regel een kolom *Btw*: geen, 21 % of 9 % inclusief of exclusief, of 0 %. Bij een opbrengstrekening staat ook *Privégebruik 21 %* in de lijst.
+  - Of het omzet of voorbelasting is, volgt uit de rekening; de btw komt vanzelf op *Te betalen btw* of *Voorbelasting*.
+  - Onder de regel staan de grondslag en de btw. Met *btw aanpassen…* neemt u het btw-bedrag van de factuur over; wijkt dat af van het tarief, dan staat er een ⚠, maar boeken mag.
+  - Is de btw-rekening nog niet aangewezen, dan zegt de editor dat, met een knop naar het rekeningschema.
+  - Een boekingsregel voor de bank kan een tarief krijgen. Het bankbedrag is inclusief btw; de app splitst het in grondslag en btw.
+- **Btw in de boekhouding, fase 1: het datamodel** (besluiten 44–49).
+  - Elke boekingsregel kan een btw-code hebben: omzet, voorbelasting of privégebruik, tegen 21, 9 of 0 %. Bestaande boekingen krijgen "geen btw"; er verandert niets aan.
+  - Nieuwe rollen in het rekeningschema: *Te betalen btw*, *Voorbelasting*, *Debiteuren* en *Crediteuren*. De rolkeuze toont nu gewone namen.
+  - Een regel op een btw-rekening zonder btw-code kan niet worden geboekt; een tegenboeking neemt de codes over.
+  - De auditfile (XAF) bevat de btw per regel.
+  - De invoer van btw in het journaal volgt in de volgende fase.
+
+### Gewijzigd
+- **Eenvoudig is de standaard** voor nieuwe gebruikers (besluit 57). Had u al een keuze, dan verandert er niets; wisselen kan bij Instellingen › Woorden.
+  - De menubalk staat er ook in Eenvoudig altijd.
+  - *Concept* en *boeken* heten in Eenvoudig en Expert hetzelfde.
+  - De hulp noemt knoppen zoals ze op het scherm staan.
+- **Rustiger en beter leesbaar** (besluit 55).
+  - Grijze toelichtingen zijn donkerder; ze waren slecht leesbaar.
+  - In een klein venster neemt een geopende boeking of transactie de hele breedte. De volgende knop staat vast onderaan.
+  - Het Journaal toont concepten bovenaan en daarna het nieuwste eerst.
+  - *Concepten boeken* boekt alle concepten die kloppen.
+  - Een verschil met de bank is pas een waarschuwing als alles is verwerkt.
+  - Rapporten opent met de staat van baten en lasten. Zonder rubrieken geen kopje *Overig* meer.
+  - Lege schermen hebben nog maar één knop.
+
+### Opgelost
+- De btw-betaling aan de Belastingdienst en het afsluiten van een jaar met btw-saldo waren niet te boeken (ontstaan in fase 1 van de btw, niet uitgebracht).
+- De rol van een btw-rekening kan niet meer verhuizen als er al btw op staat.
+- **De 18 bevindingen uit de codereview van PR #16** (besluiten 59–61; alles ontstaan in de btw-fasen, niet uitgebracht).
+  - Nieuwe boeking: een zelf gekozen btw-tarief blijft staan, en een voorgesteld tarief verdwijnt bij een rekening waarvan de app het niet kent.
+  - Bonnen: zonder gelezen datum blijft de datum leeg. Alle btw-bedragen op de bon tellen mee, niet alleen het eerste artikel. Is maar een deel gelezen, dan vraagt de app of dat klopt.
+  - Boeking en bon worden in één keer bewaard, zodat opnieuw proberen geen dubbele boeking geeft.
+  - *Regel maken* neemt het gekozen btw-tarief over.
+  - Bank: herkent geld terug op een creditnota, stelt geen teruggedraaide nota's meer voor en herkent de btw-betaling ook als er later btw bij kwam.
+  - Een transactie van een paar cent met btw laat het inlezen niet meer mislukken, en *Dit is privé* werkt ook als de eerste privérekening niet meer actief is.
+  - *Concepten boeken* bewaart eerst wat openstaat. Opslaan gooit geen halve boekingsregel meer weg, en een nieuwe rekening is te bewaren terwijl een boeking nog niet af is.
+  - Zelf debet en credit invullen: een bedrag bij credit telt ook als er bij debet `0,00` staat.
+  - Btw-aangifte: een kwartaal waarvan al maanden zijn aangegeven, toont alleen de rest.
+  - Start: *Bankafschrift inlezen* is pas klaar als elke actieve bankrekening bij is.
+  - Auditfile: bevat het btw-bedrag zoals het is geboekt.
+
 ## [0.22.0] - 2026-11-19: Lijst en detail, acties volgens status, gewone taal en direct bewaren
 
 ### Gewijzigd

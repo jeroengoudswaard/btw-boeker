@@ -75,6 +75,27 @@ public sealed class BijlageOpslagTests : IAsyncLifetime, IDisposable
         Assert.Null(lezer.LeesTekst(Encoding.ASCII.GetBytes("%PDF-1.4 kapot")));
     }
 
+    /// <summary>Boeking en bon gaan in één opslag: allebei of geen van beide.</summary>
+    [Fact]
+    public async Task Een_boeking_van_een_bon_wordt_in_een_keer_bewaard()
+    {
+        await ConceptAsync(); // richt de boekhouding in
+        var bon = Assert.Single((await _bijlagen.VoegToeAsync(Adm, [new BijlageBestand("bon.pdf", Testpdf.Maak("Totaal 23,45"))], postId: null)).Toegevoegd);
+        var energie = (await _boekhouding.LaadAsync(Adm)).Rekeningen.Single(r => r.Nummer == 4115);
+        EenvoudigeBoeking Boeking(int jaar) => new(true, new DateOnly(jaar, 10, 12), 2345, energie.Id, [Btwdeel.Van(2345, 21)], Betaalwijze.Bank, "Van de bon");
+
+        await Assert.ThrowsAnyAsync<InvalidOperationException>(() => _boekhouding.BewaarEenvoudigAsync(Adm, Boeking(2031), bon.Id)); // geen boekjaar
+        var stand = await _boekhouding.LaadAsync(Adm);
+        Assert.DoesNotContain(stand.Posten, p => p.Omschrijving == "Van de bon");
+        Assert.True(stand.Bijlagen.Single().IsInPostvak);
+
+        var id = await _boekhouding.BewaarEenvoudigAsync(Adm, Boeking(2026), bon.Id);
+
+        stand = await _boekhouding.LaadAsync(Adm);
+        Assert.Single(stand.Posten, p => p.Omschrijving == "Van de bon");
+        Assert.Equal(id, stand.Bijlagen.Single().PostId);
+    }
+
     [Fact]
     public async Task Bijlage_wordt_opgeslagen_zonder_inhoud_in_de_stand_en_de_inhoud_apart_geladen()
     {

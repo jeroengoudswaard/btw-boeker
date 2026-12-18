@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using CommunityToolkit.Mvvm.ComponentModel;
 using BtwBoeker.Application.Inrichting;
 using BtwBoeker.Application.Modules;
 
@@ -11,7 +12,7 @@ public sealed record Kerncijferregel(string Titel, string Waarde, string Toelich
 /// <summary>
 /// Startpagina: zonder database de keuzes om te beginnen, met database de kerncijfers en de kaarten met werk.
 /// </summary>
-public sealed class OverzichtViewModel(ShellViewModel shell)
+public sealed partial class OverzichtViewModel(ShellViewModel shell)
     : PaginaViewModel(ModuleCatalogus.Geef(ModuleSoort.Overzicht))
 {
     public ShellViewModel Shell { get; } = shell;
@@ -19,8 +20,32 @@ public sealed class OverzichtViewModel(ShellViewModel shell)
     /// <summary>In de navigatie en de paginakop heet het overzicht "Start".</summary>
     public override string Titel => "Start";
 
-    /// <summary>Alleen kaarten waar iets te doen is.</summary>
+    /// <summary>Al het werk dat er ligt; de navigatiebalk telt hiermee. Op Start zelf staat het stappenplan.</summary>
     public Verzameling<Startkaart> Kaarten { get; } = [];
+
+    /// <summary>Besluit 52: de vijf stappen naar de aangifte, of <c>null</c> zolang de boekhouding niet is ingericht.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Plantitel), nameof(Plantekst))]
+    public partial Stappenplan? Plan { get; set; }
+
+    /// <summary>Onder de titel: het tijdvak en hoe het ervoor staat, zodat de stappen zelf meteen in beeld zijn.</summary>
+    public override string Omschrijving => Plan is null ? Module.Omschrijving : $"{Plantitel}. {Plantekst}";
+
+    partial void OnPlanChanged(Stappenplan? value) => MeldKopGewijzigd();
+
+    public string Plantitel => Plan is { } plan ? $"Btw {plan.Tijdvak.Naam}" : string.Empty;
+
+    /// <summary>Eén zin die zegt hoe het ervoor staat.</summary>
+    public string Plantekst => Plan switch
+    {
+        null => string.Empty,
+        { } plan when plan.Stappen.FirstOrDefault(s => s.IsVolgende) is { } stap => $"Nu te doen: stap {stap.Nummer}, {stap.Titel.Split(':')[0].ToLowerInvariant()}.",
+        _ => "Alles is bij. U hoeft nu niets te doen; nieuwe bonnen kunt u er alvast in slepen.",
+    };
+
+    /// <summary>De startwizard is nog niet af.</summary>
+    [ObservableProperty]
+    public partial Startkaart? Inrichtkaart { get; set; }
 
     /// <summary>Leeg zolang de boekhouding van de gekozen administratie niet is ingericht.</summary>
     public ObservableCollection<Kerncijferregel> Kerncijfers { get; } = [];
@@ -38,7 +63,7 @@ public sealed class OverzichtViewModel(ShellViewModel shell)
                 b.Datum is { } datum ? $"afschrift van {datum.ToString("dd-MM-yyyy", CultureInfo.InvariantCulture)}" : "volgens het grootboek"))
             .ToList();
         regels.Add(new Kerncijferregel(string.Create(CultureInfo.InvariantCulture, $"Resultaat {jaar} t/m vandaag"), cijfers.Resultaat.ToString(),
-            "alleen geboekte posten"));
+            "alleen wat geboekt is"));
         return regels;
     }
 }

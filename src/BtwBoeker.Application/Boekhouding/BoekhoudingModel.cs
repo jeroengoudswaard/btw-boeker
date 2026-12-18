@@ -32,6 +32,9 @@ public sealed record BoekhoudingStand(
     /// <summary>Eigen indelingen van balans en baten en lasten; zonder indeling geldt de automatische.</summary>
     public IReadOnlyList<Jaarrekeningindeling> Jaarrekeningindelingen { get; init; } = [];
 
+    /// <summary>De tijdvakken waarvan de btw is aangegeven (besluit 51).</summary>
+    public IReadOnlyList<Domain.Financien.Btw.AangegevenTijdvak> AangegevenTijdvakken { get; init; } = [];
+
     public IEnumerable<Bijlage> BijlagenVan(Guid postId) => Bijlagen.Where(b => b.PostId == postId);
 
     public bool HeeftBijlage(Guid postId) => Bijlagen.Any(b => b.PostId == postId);
@@ -70,7 +73,7 @@ public interface IBoekhoudingRepository
         CancellationToken annulering = default);
 }
 
-public sealed record RegelInvoerId(int RekeningId, string? Omschrijving, Bedrag Debet, Bedrag Credit);
+public sealed record RegelInvoerId(int RekeningId, string? Omschrijving, Bedrag Debet, Bedrag Credit, Domain.Financien.Btw.BtwCode? Btw = null);
 
 public sealed record PostInvoer(Guid? Id, int DagboekId, DateOnly Datum, string Omschrijving, IReadOnlyList<RegelInvoerId> Regels);
 

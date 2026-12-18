@@ -78,67 +78,86 @@
                 </StackPanel>
             </tg:Groepspaneel>
 
-            <!-- ===== Start: database geopend: kerncijfers en kaarten met de volgende stap ===== -->
-            <StackPanel Visibility="{Binding Shell.IsDatabaseOpen, Converter={StaticResource BoolNaarZichtbaar}}">
+            <!-- ===== Start: het stappenplan (besluit 52). Altijd dezelfde vijf stappen; de volgende springt eruit. ===== -->
+            <tg:Groepspaneel Visibility="{Binding Shell.IsDatabaseOpen, Converter={StaticResource BoolNaarZichtbaar}}" MaxWidth="760" HorizontalAlignment="Left"
+                             AutomationProperties.Name="Start" AutomationProperties.AutomationId="Startkaarten">
 
-                <ItemsControl ItemsSource="{Binding Kerncijfers}" Focusable="False" Margin="-8,0,-8,16"
-                              AutomationProperties.Name="Kerncijfers" AutomationProperties.AutomationId="Kerncijfers">
+                <Border Style="{StaticResource Kaart}" Margin="0,0,0,24" Visibility="{Binding Inrichtkaart, Converter={StaticResource NietNullNaarZichtbaar}}">
+                    <StackPanel>
+                        <TextBlock Text="{Binding Inrichtkaart.Titel}" FontSize="16" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Inrichtkaart.Tekst}" Style="{StaticResource Toelichting}" Margin="0,4,0,12" />
+                        <Button Content="{Binding Inrichtkaart.Knoptekst}" HorizontalAlignment="Left" Command="{Binding Shell.KaartOpenenCommand}" CommandParameter="{Binding Inrichtkaart}"
+                                ToolTip="Stap voor stap klaarzetten wat de app nodig heeft" AutomationProperties.AutomationId="Kaart_Inrichting" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Visibility="{Binding Plan, Converter={StaticResource NietNullNaarZichtbaar}}">
+                    <ItemsControl ItemsSource="{Binding Plan.Stappen}" Focusable="False" AutomationProperties.Name="Stappen" AutomationProperties.AutomationId="Stappen">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="{x:Type inr:Stap}">
+                                <Border Padding="16,8" Margin="0,0,0,8" CornerRadius="8" BorderThickness="1" Background="{DynamicResource CardBackgroundFillColorDefaultBrush}">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsVolgende}" Value="True">
+                                                    <Setter Property="BorderBrush" Value="{DynamicResource AccentFillColorDefaultBrush}" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <DockPanel>
+                                        <TextBlock DockPanel.Dock="Left" Width="32" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Top">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock">
+                                                    <Setter Property="Text" Value="{Binding Nummer}" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsKlaar}" Value="True">
+                                                            <Setter Property="Text" Value="✓" />
+                                                            <Setter Property="Foreground" Value="{DynamicResource SystemFillColorSuccessBrush}" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                        </TextBlock>
+                                        <!-- De volgende stap heeft een knop, de andere een rustige link: u kunt altijd vooruit werken. -->
+                                        <Grid DockPanel.Dock="Right" VerticalAlignment="Center" Margin="16,0,0,0">
+                                            <Button Content="{Binding Knoptekst}" Style="{DynamicResource AccentButtonStyle}" MinWidth="120"
+                                                    Command="{Binding DataContext.Shell.StapOpenenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                    Visibility="{Binding IsVolgende, Converter={StaticResource BoolNaarZichtbaar}}" AutomationProperties.AutomationId="VolgendeStap" />
+                                            <Button Content="{Binding Knoptekst}" Style="{StaticResource Linkknop}"
+                                                    Command="{Binding DataContext.Shell.StapOpenenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}" CommandParameter="{Binding}"
+                                                    Visibility="{Binding IsVolgende, Converter={StaticResource OnwaarNaarZichtbaar}}"
+                                                    AutomationProperties.Name="{Binding Titel}" AutomationProperties.AutomationId="{Binding Soort, StringFormat=Stap_{0}}" />
+                                        </Grid>
+                                        <StackPanel>
+                                            <TextBlock Text="{Binding Titel}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                            <TextBlock Text="{Binding Tekst}" Style="{StaticResource Toelichting}" TextWrapping="Wrap" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </DockPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!-- De stand van de bank en het resultaat: ter informatie, dus onder het werk. -->
+                <ItemsControl ItemsSource="{Binding Kerncijfers}" Focusable="False" Margin="0,24,0,0" AutomationProperties.Name="Kerncijfers" AutomationProperties.AutomationId="Kerncijfers">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
-                            <UniformGrid Columns="4" />
+                            <WrapPanel />
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
                         <DataTemplate DataType="{x:Type vm:Kerncijferregel}">
-                            <Border Style="{StaticResource Kaart}" Margin="8,0,8,16" AutomationProperties.Name="{Binding Titel}">
-                                <StackPanel>
-                                    <TextBlock Text="{Binding Titel}" Style="{StaticResource Kerncijfertitel}" />
-                                    <TextBlock Text="{Binding Waarde}" Style="{StaticResource Kerncijferwaarde}" />
-                                    <TextBlock Text="{Binding Toelichting}" FontSize="12" Style="{StaticResource Toelichting}" />
-                                </StackPanel>
-                            </Border>
+                            <StackPanel Margin="0,0,48,16" Background="Transparent" ToolTip="{Binding Toelichting}">
+                                <TextBlock Text="{Binding Titel}" Style="{StaticResource Toelichting}" FontSize="12" />
+                                <TextBlock Text="{Binding Waarde}" FontSize="16" FontWeight="SemiBold" />
+                            </StackPanel>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-
-                <TextBlock Text="Te doen" Style="{StaticResource Sectietitel}" Margin="0,4,0,12" />
-                <ItemsControl ItemsSource="{Binding Kaarten}" Focusable="False" Margin="-8,0" AutomationProperties.Name="Te doen" AutomationProperties.AutomationId="Startkaarten">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <UniformGrid Columns="3" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="{x:Type inr:Startkaart}">
-                            <Border Style="{StaticResource Kaart}" MinHeight="136" Margin="8,0,8,16">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Bottom" Content="{Binding Knoptekst}" Style="{StaticResource Tekstknop}" Margin="0,12,0,0"
-                                            Command="{Binding DataContext.Shell.KaartOpenenCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding}" AutomationProperties.Name="{Binding Titel}"
-                                            AutomationProperties.AutomationId="{Binding Soort, StringFormat=Kaart_{0}}" />
-                                    <Border DockPanel.Dock="Left" Width="32" Height="32" CornerRadius="8" Margin="0,0,12,0" VerticalAlignment="Top"
-                                            Background="{Binding Soort, Converter={StaticResource Onderdeeltint}}">
-                                        <TextBlock Text="{Binding Aantal}" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                                   Foreground="{Binding Soort, Converter={StaticResource Onderdeelkleur}}" />
-                                    </Border>
-                                    <StackPanel>
-                                        <TextBlock Text="{Binding Titel}" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                        <TextBlock Text="{Binding Tekst}" Style="{StaticResource Toelichting}" Margin="0,8,0,0" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <!-- Leeg scherm: niets te doen. -->
-                <Border Style="{StaticResource Kaart}" MaxWidth="480" HorizontalAlignment="Left"
-                        Visibility="{Binding Kaarten.Count, Converter={StaticResource GelijkAanZichtbaar}, ConverterParameter=0}">
-                    <StackPanel>
-                        <TextBlock Text="✓ Alles is bij" FontSize="16" FontWeight="SemiBold" />
-                        <TextBlock Style="{StaticResource Toelichting}" Text="Er staat niets klaar. Kies links een onderdeel om verder te werken." />
-                    </StackPanel>
-                </Border>
-            </StackPanel>
+            </tg:Groepspaneel>
         </Grid>
     </ScrollViewer>
 </UserControl>

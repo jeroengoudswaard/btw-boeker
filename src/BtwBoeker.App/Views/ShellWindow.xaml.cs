@@ -17,6 +17,22 @@ public partial class ShellWindow : Window
     {
         InitializeComponent();
         DataContext = _viewModel = viewModel;
+        SizeChanged += (_, _) => PasNavigatieAan();
+        viewModel.Hulp.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(HulpViewModel.IsOpen))
+            {
+                PasNavigatieAan();
+            }
+        };
+    }
+
+    /// <summary>Besluit 55: in een smal venster klapt de navigatie in tot de pictogrammen zolang de hulp open is, zodat de pagina leesbaar blijft.</summary>
+    private void PasNavigatieAan()
+    {
+        var ingeklapt = _viewModel.Hulp.IsOpen && ActualWidth < 1150;
+        Navigatierand.Width = ingeklapt ? 72 : 248;
+        Navigatiebalk.Tag = ingeklapt ? "Ingeklapt" : null;
     }
 
     /// <summary>UX-review stap 1: afgeronde hoeken (Windows 11) zodra het venster een handle heeft.</summary>
@@ -88,19 +104,6 @@ public partial class ShellWindow : Window
         }
     }
 
-    /// <summary>In Eenvoudig toont Alt de menubalk tijdelijk, zodat ook Alt+letter werkt.</summary>
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
-    {
-        ArgumentNullException.ThrowIfNull(e);
-        if (e.Key == Key.System && e.SystemKey is (Key.LeftAlt or Key.RightAlt) && !_viewModel.IsMenubalkZichtbaar)
-        {
-            _viewModel.ToonMenubalkTijdelijk();
-            UpdateLayout();
-        }
-
-        base.OnPreviewKeyDown(e);
-    }
-
     /// <summary>Een klik op <i>Meer…</i> klapt om; hij selecteert de regel niet.</summary>
     private void Navigatiebalk_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -119,15 +122,6 @@ public partial class ShellWindow : Window
         {
             _viewModel.MeerWisselenCommand.Execute(meer);
             e.Handled = true;
-        }
-    }
-
-    /// <summary>Verlaat de gebruiker het menu (Escape, klik elders of een keuze), dan verdwijnt de tijdelijke menubalk weer.</summary>
-    private void Menubalk_IsKeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (e.NewValue is false)
-        {
-            _viewModel.VerbergTijdelijkeMenubalk();
         }
     }
 

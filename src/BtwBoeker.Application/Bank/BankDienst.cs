@@ -15,7 +15,7 @@ public sealed record BankimportResultaat(int Nieuw, int Herkend, int Werkvoorraa
 
 public sealed record ConceptenGeboekt(int Aantal, IReadOnlyList<string> Fouten);
 
-public sealed record BoekingsregelInvoer(int? Id, string Naam, int RekeningId, BoekingsregelVoorwaarden Voorwaarden, string? Omschrijving, bool IsActief);
+public sealed record BoekingsregelInvoer(int? Id, string Naam, int RekeningId, BoekingsregelVoorwaarden Voorwaarden, string? Omschrijving, bool IsActief, int? BtwPercentage = null);
 
 /// <summary>
 /// Bankimport (CAMT.053) en verwerking: herkende transacties worden conceptposten, de rest blijft in de
@@ -119,7 +119,7 @@ public sealed class BankDienst(IDatabaseSessie sessie, TimeProvider tijd)
     }
 
     /// <summary>Een transactie uit de werkvoorraad op een rekening zetten: er ontstaat een conceptpost.</summary>
-    public Task<Guid> WijsToeAsync(AdministratieSoort administratie, Guid mutatieId, int rekeningId, string? omschrijving, CancellationToken annulering = default) =>
+    public Task<Guid> WijsToeAsync(AdministratieSoort administratie, Guid mutatieId, int rekeningId, string? omschrijving, int? btwPercentage = null, CancellationToken annulering = default) =>
         Repository.PasToeAsync(administratie, stand =>
         {
             var mutatie = Mutatie(stand, mutatieId);
@@ -134,7 +134,13 @@ public sealed class BankDienst(IDatabaseSessie sessie, TimeProvider tijd)
                 throw new InvalidOperationException($"Rekening {rekening} is inactief.");
             }
 
-            var post = mutatie.MaakPost(rekening, omschrijving);
+            var (btw, btwrekening) = Btwcode(stand, rekening, btwPercentage);
+            if (btwPercentage is > 0 && btwrekening is null)
+            {
+                throw new InvalidOperationException("Wijs eerst de btw-rekeningen aan (Btw-aangifte › Btw-rekeningen maken).");
+            }
+
+            var post = mutatie.MaakPost(rekening, omschrijving, btw, btwrekening);
             mutatie.Koppel(post);
             var wijziging = new BoekhoudingWijziging<Guid>(post.Id);
             wijziging.Toevoegen.Add(post);
@@ -157,6 +163,37 @@ public sealed class BankDienst(IDatabaseSessie sessie, TimeProvider tijd)
             {
                 var probleem = stand.Boekjaar(post!.Datum.Year) is not { IsOpen: true } ? $"boekjaar {post.Datum.Year.ToString(CultureInfo.InvariantCulture)} is niet open"
                     : mutatie.ControleerBankregel(post) ?? (post.Controleer() is { Count: > 0 } f ? string.Join(" ", f) : null);
+                if (probleem is not null)
+                {
+                    fouten.Add($"{Weergave(post.Datum)} {post.Omschrijving}: {probleem}");
+                    continue;
+                }
+
+                post.Boek(BoekhoudingDienst.VolgendNummer(stand, post), tijd.GetUtcNow().UtcDateTime);
+                aantal++;
+            }
+
+            return new BoekhoudingWijziging<ConceptenGeboekt>(new ConceptenGeboekt(aantal, fouten));
+        }, annulering);
+
+    /// <summary>Besluit 52: een transactie die niets met het huisje te maken heeft; de rekening Privé komt er vanzelf bij.</summary>
+    public async Task<Guid> WijsToeAanPriveAsync(AdministratieSoort administratie, Guid mutatieId, CancellationToken annulering = default)
+    {
+        await new BoekhoudingDienst(sessie, tijd).ZorgVoorRekeningenAsync(administratie, [RekeningRol.Prive], annulering).ConfigureAwait(false);
+        var stand = await Repository.LaadAsync(administratie, annulering).ConfigureAwait(false);
+        return await WijsToeAsync(administratie, mutatieId, stand.Rekeningen.First(r => r.Rol == RekeningRol.Prive && r.IsActief).Id, null, annulering: annulering).ConfigureAwait(false);
+    }
+
+    /// <summary>Besluit 52: boekt alle conceptposten, ook die niet van de bank komen, op datum. Wat niet klopt blijft concept.</summary>
+    public Task<ConceptenGeboekt> BoekAllesAsync(AdministratieSoort administratie, CancellationToken annulering = default) =>
+        Repository.PasToeAsync(administratie, stand =>
+        {
+            var fouten = new List<string>();
+            var aantal = 0;
+            foreach (var post in stand.Posten.Where(p => !p.IsGeboekt).OrderBy(p => p.Datum).ToList())
+            {
+                var probleem = stand.Boekjaar(post.Datum.Year) is not { IsOpen: true } ? $"boekjaar {post.Datum.Year.ToString(CultureInfo.InvariantCulture)} is niet open"
+                    : stand.MutatieVan(post.Id)?.ControleerBankregel(post) ?? (post.Controleer() is { Count: > 0 } f ? string.Join(" ", f) : null);
                 if (probleem is not null)
                 {
                     fouten.Add($"{Weergave(post.Datum)} {post.Omschrijving}: {probleem}");
@@ -198,17 +235,27 @@ public sealed class BankDienst(IDatabaseSessie sessie, TimeProvider tijd)
         {
             ArgumentNullException.ThrowIfNull(invoer);
             var rekening = stand.Rekeningen.SingleOrDefault(r => r.Id == invoer.RekeningId) ?? throw new InvalidOperationException("De rekening bestaat niet.");
+            if (invoer.BtwPercentage is > 0)
+            {
+                var soort = Domain.Financien.Btw.BtwRegels.SoortVoor(rekening);
+                if (Domain.Financien.Btw.BtwRegels.Btwrekening(stand.Rekeningen, soort) is null)
+                {
+                    var rol = soort == Domain.Financien.Btw.BtwSoort.Voorbelasting ? "Voorbelasting" : "Te betalen btw";
+                    throw new InvalidOperationException($"Wijs eerst een rekening {rol} aan in het rekeningschema; daar komt de btw van deze regel op.");
+                }
+            }
+
             Boekingsregel regel;
             var toevoegen = new List<object>();
             if (invoer.Id is { } id)
             {
                 regel = Regel(stand, id);
-                regel.Wijzig(invoer.Naam, rekening, invoer.Voorwaarden, invoer.Omschrijving);
+                regel.Wijzig(invoer.Naam, rekening, invoer.Voorwaarden, invoer.Omschrijving, invoer.BtwPercentage);
             }
             else
             {
                 var volgorde = stand.Boekingsregels.Select(r => r.Volgorde).DefaultIfEmpty(0).Max() + 1;
-                regel = new Boekingsregel(administratie, invoer.Naam, rekening, invoer.Voorwaarden, invoer.Omschrijving, volgorde);
+                regel = new Boekingsregel(administratie, invoer.Naam, rekening, invoer.Voorwaarden, invoer.Omschrijving, volgorde, invoer.BtwPercentage);
                 toevoegen.Add(regel);
             }
 
@@ -265,10 +312,24 @@ public sealed class BankDienst(IDatabaseSessie sessie, TimeProvider tijd)
             return null;
         }
 
-        var post = mutatie.MaakPost(herkenning.Rekening, herkenning.Omschrijving);
+        var (btw, btwrekening) = Btwcode(stand, herkenning.Rekening, herkenning.BtwPercentage);
+        var post = mutatie.MaakPost(herkenning.Rekening, herkenning.Omschrijving, btw, btwrekening);
         mutatie.Koppel(post);
         toevoegen.Add(post);
         return post;
+    }
+
+    /// <summary>Besluit 50: met een tarief komt de btw op de btw-rekening; ontbreekt die (rol later weggehaald), dan zonder btw.</summary>
+    private static (Domain.Financien.Btw.BtwCode? Code, Grootboekrekening? Rekening) Btwcode(BoekhoudingStand stand, Grootboekrekening rekening, int? percentage)
+    {
+        if (percentage is not { } p)
+        {
+            return (null, null);
+        }
+
+        var soort = Domain.Financien.Btw.BtwRegels.SoortVoor(rekening);
+        var btwrekening = Domain.Financien.Btw.BtwRegels.Btwrekening(stand.Rekeningen, soort);
+        return (p == 0 || btwrekening is not null ? new Domain.Financien.Btw.BtwCode(soort, p) : null, btwrekening);
     }
 
     private static Bankmutatie Mutatie(BoekhoudingStand stand, Guid id) =>

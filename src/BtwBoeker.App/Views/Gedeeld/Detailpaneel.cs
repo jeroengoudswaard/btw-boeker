@@ -14,6 +14,36 @@ public sealed class Detailpaneel : HeaderedContentControl
     public static readonly DependencyProperty SluitOpdrachtProperty =
         DependencyProperty.Register(nameof(SluitOpdracht), typeof(ICommand), typeof(Detailpaneel));
 
+    private const double GewoneBreedte = 440;
+
+    /// <summary>Zoveel heeft de lijst nodig om leesbaar te blijven.</summary>
+    private const double MinimaleLijst = 400;
+
+    /// <summary>
+    /// Besluit 55: past de lijst niet meer leesbaar naast het detail, dan neemt het detail de hele breedte; ✕ brengt de lijst terug.
+    /// </summary>
+    public Detailpaneel()
+    {
+        Loaded += (_, _) =>
+        {
+            if (Parent is FrameworkElement ouder)
+            {
+                ouder.SizeChanged -= PasBreedteAan;
+                ouder.SizeChanged += PasBreedteAan;
+                Meet(ouder);
+            }
+        };
+    }
+
+    private void PasBreedteAan(object sender, SizeChangedEventArgs e) => Meet((FrameworkElement)sender);
+
+    private void Meet(FrameworkElement ouder)
+    {
+        var isSmal = ouder.ActualWidth > 0 && ouder.ActualWidth < GewoneBreedte + MinimaleLijst;
+        Margin = new Thickness(isSmal ? 0 : 16, 0, 0, 0);
+        Width = isSmal ? ouder.ActualWidth : GewoneBreedte;
+    }
+
     public ICommand? SluitOpdracht
     {
         get => (ICommand?)GetValue(SluitOpdrachtProperty);

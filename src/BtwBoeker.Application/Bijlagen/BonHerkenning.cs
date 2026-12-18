@@ -69,6 +69,49 @@ public static partial class BonHerkenning
             .Take(6)];
     }
 
+    /// <summary>
+    /// Besluit 53: de btw per tarief zoals die op de bon staat, in centen. Een bedrag telt alleen als het klopt met een ander bedrag op
+    /// dezelfde regel (grondslag of totaal), of als het enige bedrag op een btw-regel staat. Zo telt een korting van 21 % niet mee.
+    /// Een regel met het woord btw gaat voor regels van losse artikelen.
+    /// </summary>
+    public static IReadOnlyList<(int Percentage, long Btw)> Btwbedragen(string? tekst)
+    {
+        if (string.IsNullOrWhiteSpace(tekst))
+        {
+            return [];
+        }
+
+        var gevonden = new List<(int Percentage, long Btw, bool IsBtwregel)>();
+        foreach (var regel in ZonderDatums(tekst).Split('\n').Where(r => !IsBijkomend(r)))
+        {
+            if (Tarief().Match(regel) is not { Success: true } m)
+            {
+                continue;
+            }
+
+            var percentage = int.Parse(m.Groups["p"].Value, CultureInfo.InvariantCulture);
+            var bedragen = Bedragen(Percentage().Replace(regel, " ")).Select(b => Math.Abs(b.Centen)).Where(c => c > 0).ToList();
+            var btw = bedragen.Count == 1
+                ? Btw().IsMatch(regel) && !regel.Contains("incl", StringComparison.OrdinalIgnoreCase) && !regel.Contains("excl", StringComparison.OrdinalIgnoreCase) ? bedragen[0] : 0
+                : bedragen.Find(b => bedragen.Exists(g => g > b && (Scheelt(g * percentage / 100m, b) || Scheelt(g * percentage / (100m + percentage), b))));
+            if (btw > 0)
+            {
+                gevonden.Add((percentage, btw, Btw().IsMatch(regel)));
+            }
+        }
+
+        return [.. gevonden.GroupBy(g => g.Percentage).OrderBy(g => g.Key)
+            .Select(g => (g.Key, Samen([.. (g.Any(x => x.IsBtwregel) ? g.Where(x => x.IsBtwregel) : g).Select(x => x.Btw)])))];
+
+        // Steeds hetzelfde bedrag is een herhaling, een regel met de som van de andere is het totaal; anders zijn het losse artikelen.
+        static long Samen(List<long> bedragen) =>
+            bedragen.TrueForAll(b => b == bedragen[0]) ? bedragen[0]
+            : bedragen.Max() * 2 == bedragen.Sum() ? bedragen.Max()
+            : bedragen.Sum();
+
+        static bool Scheelt(decimal berekend, long gelezen) => Math.Abs(berekend - gelezen) <= 2;
+    }
+
     private static string ZonderDatums(string tekst) =>
         Datumpatroon().Replace(IsoDatum().Replace(TekstDatum().Replace(tekst, " "), " "), " ");
 
@@ -181,6 +224,12 @@ public static partial class BonHerkenning
 
     [GeneratedRegex(@"\b(btw|vat)\b", RegexOptions.IgnoreCase)]
     private static partial Regex Btw();
+
+    [GeneratedRegex(@"(?<![\d.,])(?<p>21|9)(?:[.,]0+)?\s?%")]
+    private static partial Regex Tarief();
+
+    [GeneratedRegex(@"\d+(?:[.,]\d+)?\s?%")]
+    private static partial Regex Percentage();
 
     [GeneratedRegex(@"te betalen|te voldoen|openstaand", RegexOptions.IgnoreCase)]
     private static partial Regex TeBetalen();

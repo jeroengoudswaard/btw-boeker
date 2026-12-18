@@ -9,6 +9,9 @@ namespace BtwBoeker.App.ViewModels.Inrichting;
 /// <summary>De routes van een lege boekhouding, zoals op de lege pagina Boekhouding.</summary>
 public enum Boekhoudingkeuze
 {
+    /// <summary>De ingebouwde rekeningen voor een vakantiehuis (besluit 56).</summary>
+    Vakantiehuis,
+
     Sjabloon,
     Leeg,
 }
@@ -133,7 +136,7 @@ public sealed partial class StartwizardViewModel : ObservableObject
     public IReadOnlyList<KlaarRegel> Klaarregels =>
     [
         new(Status.DatabaseOpen, Status.DatabaseOpen ? "De administratie is aangemaakt of geopend." : "Er is nog geen administratie: kies Bestand › Nieuwe administratie."),
-        new(Status.BoekhoudingIngericht, Status.BoekhoudingIngericht ? "De boekhouding is ingericht." : "De boekhouding is nog leeg: kies Journaal in de navigatie."),
+        new(Status.BoekhoudingIngericht, Status.BoekhoudingIngericht ? "De boekhouding is ingericht." : "De boekhouding is nog leeg: ga terug naar die stap en kies Beginnen voor een vakantiehuis."),
         new(Status.BankGekoppeld, Status.BankGekoppeld ? "Een bankrekening is gekoppeld." : "Nog geen bankrekening: kies Bestand › Importeren › Bankafschrift."),
     ];
 

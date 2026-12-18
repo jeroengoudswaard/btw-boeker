@@ -65,7 +65,10 @@ internal sealed class BoekhoudingTestdata : IBoekhoudingRepository
         Relaties = Relaties.ToList(),
         Bijlagen = Bijlagen.Where(b => b.Administratie == Adm).ToList(),
         Jaarrekeningindelingen = Jaarrekeningindelingen.ToList(),
+        AangegevenTijdvakken = AangegevenTijdvakken.ToList(),
     };
+
+    public List<Domain.Financien.Btw.AangegevenTijdvak> AangegevenTijdvakken { get; } = [];
 
     /// <summary>Een bankdagboek op <see cref="Bank"/> (of een andere rekening) voor een eigen IBAN.</summary>
     public Dagboek Bankdagboek(string code, string iban, Grootboekrekening? rekening = null) =>
@@ -111,6 +114,7 @@ internal sealed class BoekhoudingTestdata : IBoekhoudingRepository
             switch (item)
             {
                 case Journaalpost post: Posten.Remove(post); break;
+                case Domain.Financien.Btw.AangegevenTijdvak a: AangegevenTijdvakken.Remove(a); break;
                 case Boekingsregel regel: Boekingsregels.Remove(regel); break;
                 case Bijlage bijlage: Bijlagen.Remove(bijlage); Bijlageinhoud.Remove(bijlage.Id); break;
                 default: throw new NotSupportedException(item.GetType().Name);
@@ -126,6 +130,7 @@ internal sealed class BoekhoudingTestdata : IBoekhoudingRepository
                 case Dagboek d: Dagboeken.Add(MetId(d)); break;
                 case Boekjaar b: Boekjaren.Add(b); break;
                 case Journaalpost p: Posten.Add(p); break;
+                case Domain.Financien.Btw.AangegevenTijdvak a: AangegevenTijdvakken.Add(MetId(a)); break;
                 case Bankafschrift a: Bankafschriften.Add(MetId(a)); break;
                 case Bankmutatie m: Bankmutaties.Add(m); break;
                 case Boekingsregel r: Boekingsregels.Add(MetId(r)); break;

@@ -35,6 +35,7 @@ public static class Onderdeelkleuren
     /// </summary>
     public static Kleur Voor(string? sleutel) => sleutel switch
     {
+        "Boekhouding.Btw" => Koraal,
         "Boekhouding.Journaal" => Indigo,
         "Boekhouding.Bank" => Blauw,
         "Boekhouding.Postvak" => Amber,
@@ -49,6 +50,7 @@ public static class Onderdeelkleuren
     public static string OnderdeelVan(Startkaartsoort soort) => soort switch
     {
         Startkaartsoort.Inrichting => "Start",
+        Startkaartsoort.Btw => "Boekhouding.Btw",
         Startkaartsoort.Bank => "Boekhouding.Bank",
         Startkaartsoort.Postvak => "Boekhouding.Postvak",
         _ => "Boekhouding.Journaal",

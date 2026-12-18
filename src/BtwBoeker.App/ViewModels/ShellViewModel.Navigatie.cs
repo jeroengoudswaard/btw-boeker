@@ -23,28 +23,12 @@ public sealed partial class ShellViewModel
 {
     private readonly HashSet<ModuleSoort> _meerOpen = [];
     private bool _synchroniseren;
-    private bool _menubalkTijdelijk;
 
     /// <summary>De regels van de navigatiebalk; onderdelen alleen van de module die open is.</summary>
     public ObservableCollection<NavigatieItem> Navigatie { get; } = [];
 
     [ObservableProperty]
     public partial NavigatieItem? GeselecteerdeNavigatie { get; set; }
-
-    /// <summary>In Expert altijd; in Eenvoudig alleen tijdelijk na Alt.</summary>
-    public bool IsMenubalkZichtbaar => Weergave == Application.Instellingen.Weergavemodus.Expert || _menubalkTijdelijk;
-
-    public void ToonMenubalkTijdelijk()
-    {
-        _menubalkTijdelijk = true;
-        OnPropertyChanged(nameof(IsMenubalkZichtbaar));
-    }
-
-    public void VerbergTijdelijkeMenubalk()
-    {
-        _menubalkTijdelijk = false;
-        OnPropertyChanged(nameof(IsMenubalkZichtbaar));
-    }
 
     private void ZetStatus(Statussoort soort, string tekst) => Meldingsbalk.Toon(soort, tekst);
 
@@ -172,6 +156,7 @@ public sealed partial class ShellViewModel
     private void SynchroniseerNavigatie()
     {
         var pagina = GeselecteerdePagina;
+        Hulp.VolgPagina(pagina?.Navigatiesleutel ?? "Start");
         NavigatieItem? gekozen = pagina switch
         {
             null or OverzichtViewModel => Navigatie.FirstOrDefault(),
@@ -200,6 +185,7 @@ public sealed partial class ShellViewModel
         (int, string, string) Inrichting(BoekhoudingSubtab o) => ((int)o, woorden[$"Tab.{o}"], string.Empty);
         return Onderdelen(ModuleSoort.Boekhouding, "Boekhouding",
         [
+            Dagelijks(BoekhoudingSubtab.Btw, Pictogrammen.Btw),
             Dagelijks(BoekhoudingSubtab.Journaal, ModuleCatalogus.Geef(ModuleSoort.Boekhouding).Pictogram),
             Dagelijks(BoekhoudingSubtab.Bank, Pictogrammen.Bank),
             Dagelijks(BoekhoudingSubtab.Postvak, Pictogrammen.Bonnen),
@@ -217,6 +203,7 @@ public sealed partial class ShellViewModel
     /// <summary>Codepunten uit Segoe Fluent Icons voor de dagelijkse onderdelen (besluit 33: elk een eigen pictogram).</summary>
     private static class Pictogrammen
     {
+        public const string Btw = "\uE8EF";
         public const string Bank = "\uE825";
         public const string Bonnen = "\uE723";
         public const string Rapporten = "\uE9F9";
@@ -273,6 +260,8 @@ public sealed partial class ShellViewModel
 
         _kaarten = gegevens?.Kaarten ?? [];
         _overzicht.Kaarten.Vervang(_kaarten);
+        _overzicht.Inrichtkaart = _kaarten.FirstOrDefault(k => k.Soort == Startkaartsoort.Inrichting);
+        _overzicht.Plan = gegevens?.Plan;
 
         _overzicht.Kerncijfers.Clear();
         if (gegevens is not null)
@@ -336,6 +325,31 @@ public sealed partial class ShellViewModel
         }
     }
 
+    /// <summary>Besluit 52: de knop bij een stap; Bankafschrift opent meteen de bestandskeuze, de andere de pagina.</summary>
+    [RelayCommand]
+    private Task StapOpenenAsync(Stap? stap)
+    {
+        if (stap is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        if (stap.Soort == Stapsoort.Bankafschrift)
+        {
+            return ImporteerBankafschriftCommand.ExecuteAsync(null);
+        }
+
+        var onderdeel = stap.Soort switch
+        {
+            Stapsoort.Indelen => BoekhoudingSubtab.Bank,
+            Stapsoort.Bonnen => BoekhoudingSubtab.Postvak,
+            Stapsoort.Aangifte => BoekhoudingSubtab.Btw,
+            _ => BoekhoudingSubtab.Journaal,
+        };
+        Navigeer(new NavigatieItem($"Boekhouding.{onderdeel}", string.Empty, string.Empty, ModuleSoort.Boekhouding, (int)onderdeel));
+        return Task.CompletedTask;
+    }
+
     /// <summary>De knop op een startkaart: naar de pagina waar het werk ligt.</summary>
     [RelayCommand]
     private async Task KaartOpenenAsync(Startkaart? kaart)
@@ -355,6 +369,7 @@ public sealed partial class ShellViewModel
 
         var onderdeel = kaart.Soort switch
         {
+            Startkaartsoort.Btw => BoekhoudingSubtab.Btw,
             Startkaartsoort.Bank => BoekhoudingSubtab.Bank,
             Startkaartsoort.Postvak => BoekhoudingSubtab.Postvak,
             _ => BoekhoudingSubtab.Journaal,

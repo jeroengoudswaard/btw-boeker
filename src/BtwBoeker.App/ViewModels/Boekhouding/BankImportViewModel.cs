@@ -210,10 +210,22 @@ public sealed partial class BankImportViewModel : ObservableObject
             Rekeningen.Add(regel);
         }
 
+        KiesEnigeBankrekening();
         Meldingen.Vervang(_voorstel.Meldingen);
 
         OnPropertyChanged(nameof(Totaaltekst));
         ControleerCodes();
+    }
+
+    /// <summary>Eén nieuwe bankrekening en één vrije rekening die zo heet: dan is er niets te kiezen.</summary>
+    private void KiesEnigeBankrekening()
+    {
+        var vrij = Balansrekeningen.Where(r => r.Rol == RekeningRol.Geen && r.Naam.Contains("bank", StringComparison.OrdinalIgnoreCase)
+            && !_stand.Dagboeken.Any(d => d.Rekening?.Id == r.Id)).ToList();
+        if (vrij.Count == 1 && Rekeningen.Where(r => r.IsNieuw).ToList() is [var enige])
+        {
+            enige.GekozenRekening = vrij[0];
+        }
     }
 
     private async Task InlezenAsync()

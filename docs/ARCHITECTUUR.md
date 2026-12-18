@@ -115,7 +115,7 @@ CAMT.053 (.001.02/.001.08) ──► Camt053Lezer (pure functie) ──► CamtB
 - De architectuurtest `Xaml_zet_geen_AutomationId_op_een_element_zonder_automation_peer` bewaakt dit in alle XAML-bestanden.
 
 ## Weergaven Expert en Eenvoudig
-- **Alleen visueel.** De database, de domeinmodellen, afdrukken en export blijven formeel. De keuze staat in de gebruikersinstellingen (`GebruikersInstellingen.Weergave`, standaard `Expert`), niet in de database.
+- **Alleen visueel.** De database, de domeinmodellen, afdrukken en export blijven formeel. De keuze staat in de gebruikersinstellingen (`GebruikersInstellingen.Weergave`, standaard `Eenvoudig`, besluit 57), niet in de database.
 - **Woordenlijst** (`Application/Weergaven/Woordenlijst.cs`): per sleutel een Expert-tekst, een Eenvoudig-tekst en optioneel een uitleg. Eén record per begrip, dus elk woord staat altijd in beide lijsten.
 - **Woordenboek** (`App/ViewModels/Woordenboek.cs`): één exemplaar in `BoekhoudingHulpmiddelen`. Het geeft teksten via de indexer, de uitleg (alleen in Eenvoudig), aantallen ("3 boekingen") en de kolomkoppen van een potje. Een wissel meldt `Item[]`.
 - **XAML:** `{DynamicResource T.Sleutel}` voor teksten en `{DynamicResource U.Sleutel}` voor de uitleg als tooltip. `Diensten/WoordenResources` houdt deze app-resources gelijk aan het woordenboek, zodat de weergave direct wisselt zonder herstart. De kolomkoppen van de Grootboekkaart lopen via een `Bindingsproxy` (Freezable), omdat een DataGrid-kolom buiten de visuele boom staat.
@@ -184,7 +184,7 @@ CAMT.053 (.001.02/.001.08) ──► Camt053Lezer (pure functie) ──► CamtB
 ## Inrichten en één administratie
 
 - **Eén administratie.** Het datamodel is per administratie (kolom `Administratie` in elke financiële tabel), zodat later een tweede object mogelijk is; de app toont er één (`AdministratieSoort.Standaard = 1`, getoond als *Mijn administratie* tot de gebruiker hem een naam geeft). Navigatie, menu en pagina's kennen geen administratie: `ShellViewModel.Administratie` is de ene administratie van de geopende database, `OpenModule` krijgt alleen een `ModuleSoort`, en alleen `BoekhoudingViewModel` en `InstellingenViewModel` krijgen de administratie mee. De migratie *EenAdministratie* verwijdert een tweede administratie alleen als die leeg is. De accentkleur is die van Windows.
-- **Inrichten** gaat via één route: `BoekhoudingDienst.ImporteerAsync(Inrichtvoorstel)`. Een voorstel bevat rekeningen (`Inrichtrekening`) met beginsaldi; de dienst maakt rubrieken, rekeningen, dagboeken (memoriaal, kas, verkoop), het beginjaar en de openingsbalans, na een back-up. Bronnen: een rekeningschema-sjabloon (`.btwsjabloon`, wizard `SjablooninrichtingViewModel`) of leeg beginnen; het inlezen van een XAF-bestand volgt.
+- **Inrichten** gaat via één route: `BoekhoudingDienst.ImporteerAsync(Inrichtvoorstel)`. Een voorstel bevat rekeningen (`Inrichtrekening`) met beginsaldi; de dienst maakt rubrieken, rekeningen, dagboeken (memoriaal, kas, verkoop), het beginjaar en de openingsbalans, na een back-up. Bronnen: een rekeningschema-sjabloon (`.btwsjabloon`, wizard `SjablooninrichtingViewModel`) of `Vakantiehuis.Sjabloon` via `RichtVakantiehuisInAsync` (besluit 56, zonder wizard; in januari ook het vorige jaar open). Leeg beginnen gaat via `RichtInAsync`; het inlezen van een XAF-bestand volgt.
 - **Startwizard:** Welkom → Database → Boekhouding → Bank → Klaar; de voortgang staat in de tabel `Startwizard`.
 - **Reikwijdte:** `ReikwijdteTests` bewaakt dat onderdelen van het oude product (begroting, Excel-overname, standaardschema's, tweede administratie) niet terugkomen; `MigratieTests` dat bestaande databases zonder verlies worden bijgewerkt.
 
@@ -250,3 +250,45 @@ CAMT.053 (.001.02/.001.08) ──► Camt053Lezer (pure functie) ──► CamtB
 - De naam wordt bevestigd met `BevestigNaamCommand`, aangeroepen bij `LostFocus` (code-behind) en bij Enter (KeyBinding). De drempel werkt hetzelfde (`BevestigDrempelCommand`, in `BoekhoudingViewModel.Drempel.cs`) en wordt bewaard via `IDatabaseSessie.Administraties`.
 - Thema en weergave op Instellingen binden aan `ShellViewModel.GekozenThema` en `GekozenWeergave`, met de `KeuzeConverter` (ConvertBack geeft de parameter als het rondje aan gaat). Instellen loopt via dezelfde `KiesThema`/`KiesWeergave` als het menu Beeld, dus beide lopen gelijk. Een `Command` op een keuzerondje is vermeden, omdat UI Automation en het toetsenbord die niet aanroepen.
 - **Bewaakt door:** `InstellingenViewModelTests`, `ShellViewModelTests` (sluiten, verlaten, keuzerondjes), `BijlagenViewModelTests` (drempel), `SchilTests.Instellingen_bewaart_direct_en_de_drempel_staat_bij_het_filter` en de UI-test.
+
+## Btw per regel (fase B1; besluit 49)
+
+- `Domain/Financien/Btw/BtwCode`: soort (`Geen`, `Omzet`, `Voorbelasting`, `Privegebruik`) en tarief (21, 9 of 0). `default` is `BtwCode.Geen`.
+- `Journaalregel.Btw` met `IsBtwBedrag`: een regel op een rekening met de rol `TeBetalenBtw` of `Voorbelasting` is het btw-bedrag, elke andere regel met een code de grondslag. Er is geen koppeling tussen de twee regels nodig; de rapporten tellen per soort en tarief.
+- Opslag in twee kolommen van `Journaalregels` (`BtwSoort`, `BtwPercentage`, standaard 0) via private eigenschappen; migratie `BtwPerRegel` voegt alleen kolommen toe.
+- `RegelInvoer` en `RegelInvoerId` hebben een optionele btw-code, zodat bestaande aanroepen ongewijzigd blijven.
+- `RekeningRol` kreeg `TeBetalenBtw`, `Voorbelasting`, `Debiteuren` en `Crediteuren`; zoals de andere rollen verspringt een rol naar de laatst gekozen rekening. `RekeningRolTekst` geeft de namen voor de app.
+- XAF: `vatCodes` (`O21`, `V21`, `P21` enzovoort, met de btw-rekeningen) en een `vat`-element op elke grondslagregel; het btw-bedrag wordt per regel berekend met `BtwBerekening`.
+
+## Btw invoeren (fase B2; besluit 50)
+
+- `BtwRegels` (Domain): `SoortVoor(rekening)` (baten is omzet, lasten en balans is voorbelasting), `RolVoor(soort)` en `Btwrekening(rekeningen, soort)`.
+- Posteditor: `PostRegelEditor` heeft `Btwkeuzes`, `GekozenBtw` (`BtwKeuze`: code en incl./excl.), `Btwtekst` (aangepast btw-bedrag) en rekent `Grondslag`, `BtwBedrag`, `Onderregel` en `Btwwaarschuwing` uit. `Debet` en `Credit` zijn het totaal inclusief btw, zodat het evenwicht klopt. `NaarInvoer()` maakt de grondslagregel en direct erna de btw-regel; bij 0 % of een btw-bedrag van nul komt er geen btw-regel.
+- Laden: `PostEditor.LaadRegels` voegt een grondslagregel en de direct volgende btw-regel met dezelfde code samen. Incl. of excl. volgt uit wat precies uitkomt; anders incl. met een aangepast btw-bedrag.
+- Een ontbrekende btw-rekening is een fout van de regel ("Wijs eerst een rekening … aan") met `PostEditor.OntbrekendeBtwrekening` en de knop *Naar het rekeningschema* (`BoekhoudingViewModel.NaarRekeningschemaCommand`).
+- Bank: `Boekingsregel.BtwPercentage` (21, 9, 0 of leeg; migratie `BtwOpBoekingsregel`). `Bankmutatie.MaakPost` splitst het bankbedrag (incl. btw) in grondslag en btw-regel. `BankDienst` weigert een regel met tarief zolang de btw-rekening ontbreekt; is de rol later weggehaald, dan maakt de herkenning een post zonder btw.
+
+## Btw-aangifte (fase B3; besluit 51)
+
+- `Btwtijdvak` en `Btwtijdvaksoort` (Domain): begin, einde, uiterste datum en naam van een maand of kwartaal. `Administratie.Btwtijdvaksoort` (standaard kwartaal); `AangegevenTijdvak` bewaart de aangegeven bedragen. Migratie `BtwAangifte` voegt één kolom en één tabel toe.
+- `Btwaangifterekenaar` (Application): `Bereken(stand, tijdvak)` telt geboekte regels per vak (1a, 1b, 1d, 1e, 5b), in centen en in hele euro's. `OpenTijdvakken` begint bij de eerste btw, ook als die nog een concept is.
+- Overlappende tijdvakken (besluit 59): `Btwaangifte.Eerder` zijn de aangegeven maanden binnen een kwartaal; hun regels tellen niet mee in het kwartaal. `IsGedekt` zegt dat een tijdvak al helemaal is aangegeven. `AangegevenTijdvak.TeBetalenEuro` (migratie `AangegevenBedrag`, leeg bij oudere aangiften) is het bedrag waarmee `Betalingherkenning` de btw-betaling zoekt.
+- App: `BtwAangifteViewModel` en `BtwAangifteView`, onderdeel `Boekhouding.Btw`. Afdrukken en exporteren via `Rapporten.BtwAangifte`.
+- `Journaalpost.IsBtwcodeNodig`: een regel op een btw-rekening heeft alleen een code nodig als de boeking een grondslag heeft. Zo zijn de btw-betaling en de jaarafsluiting te boeken (fout uit fase B1).
+
+## Eenvoudig boeken (besluiten 52 en 53)
+
+- `EenvoudigeBoeking` (Application) is de invoer in gewone woorden; `Rollen` zegt welke bijzondere rekeningen nodig zijn en `Maak` geeft de journaalregels. `BoekhoudingDienst.BewaarEenvoudigAsync` maakt ontbrekende rekeningen aan en bewaart een concept, met de bon erbij als die er is, in één opslag. `Inhouding` is wat een verhuurorganisatie van de huur afhaalt.
+- `Btwgewoonte` geeft het tarief van de laatste boeking op een rekening. `Betalingherkenning` zoekt bij een banktransactie de openstaande nota of de aangegeven btw.
+- `Stappenplan` (Application) bepaalt de vijf stappen van Start uit de stand van de boekhouding; er wordt niets over de voortgang opgeslagen.
+- `BonHerkenning.Btwbedragen` leest de btw per tarief uit de tekst van een PDF.
+
+## Hulp (besluit 54)
+
+- `Hulpboek` (Application): `Hulponderwerp` met stappen en vragen. Namen tussen accolades volgen de woordenlijst (Expert of Eenvoudig). `Hulpstap.Aanwijzen` is een AutomationId.
+- `HulpViewModel` en `HulpView` in de schil. In een venster smaller dan 1150 DIP klapt de navigatie in tot pictogrammen zolang de hulp open is.
+- Handleiding opnieuw maken na een wijziging: `dotnet test` met `BTWBOEKER_HANDLEIDING=1`; `HulpTests` faalt als `docs/HANDLEIDING.md` achterloopt.
+
+## Leesbare toelichtingen (besluit 55)
+
+- `WpfThemaService` vervangt `TextFillColorSecondaryBrush` door een dekkende kleur per thema, omdat WPF doorschijnende tekst te licht tekent (gemeten #A6A6A6). Bij hoog contrast blijven de kleuren van Windows staan.

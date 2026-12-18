@@ -38,6 +38,22 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
             return wijziging;
         }, annulering);
 
+    /// <summary>
+    /// Besluit 56: richt een lege administratie in voor een vakantiehuis (<see cref="Vakantiehuis"/>), zonder vragen. In januari
+    /// is ook het vorige jaar open, want dan moet de aangifte over het laatste tijdvak nog.
+    /// </summary>
+    public async Task RichtVakantiehuisInAsync(AdministratieSoort administratie, CancellationToken annulering = default)
+    {
+        var nu = tijd.GetLocalNow();
+        var beginjaar = nu.Month == 1 ? nu.Year - 1 : nu.Year;
+        var voorstel = Rekeningsjablonen.Voorstel(Rekeningsjablonen.Rekeningen(Vakantiehuis.Sjabloon), beginjaar) with { MetVerkoopboek = false };
+        await ImporteerAsync(administratie, voorstel, annulering: annulering).ConfigureAwait(false);
+        if (beginjaar != nu.Year)
+        {
+            await OpenBoekjaarAsync(administratie, nu.Year, annulering).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Opent een (nieuw) boekjaar, bijvoorbeeld om alvast in het volgende jaar te boeken.</summary>
     public Task OpenBoekjaarAsync(AdministratieSoort administratie, int jaar, CancellationToken annulering = default) =>
         Repository.PasToeAsync(administratie, stand =>
@@ -145,6 +161,7 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
                 wijziging.Toevoegen.Add(rekening);
             }
 
+            ControleerBtwrol(stand, rekening, invoer.Rol);
             if (invoer.Rol != RekeningRol.Geen)
             {
                 foreach (var ander in stand.Rekeningen.Where(r => r.Rol == invoer.Rol && !ReferenceEquals(r, rekening)))
@@ -173,6 +190,114 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
                 wijziging.Toevoegen.Add(new Dagboek(administratie, DagboekSoort.Kas, "KAS", "Kas", rekening));
             }
 
+            return wijziging;
+        }, annulering);
+
+    /// <summary>
+    /// Een btw-rol blijft bij de rekening zodra er btw op is geboekt: de rol bepaalt of een regel het btw-bedrag is, dus
+    /// verhuizen zou eerdere aangiften veranderen.
+    /// </summary>
+    private static void ControleerBtwrol(BoekhoudingStand stand, Grootboekrekening rekening, RekeningRol nieuw)
+    {
+        static bool IsBtwrol(RekeningRol rol) => rol is RekeningRol.TeBetalenBtw or RekeningRol.Voorbelasting;
+        var verliest = stand.Rekeningen.Where(r => IsBtwrol(r.Rol) && (ReferenceEquals(r, rekening) ? nieuw != r.Rol : nieuw == r.Rol));
+        if (verliest.FirstOrDefault(r => stand.Posten.Any(p => p.Regels.Any(g => g.Btw.HeeftBtw && (ReferenceEquals(g.Rekening, r) || (r.Id != 0 && g.Rekening.Id == r.Id))))) is { } bezet)
+        {
+            throw new InvalidOperationException($"Op {bezet} staat al btw; de rol kan daarom niet meer naar een andere rekening. Zo blijven eerdere aangiften kloppen.");
+        }
+    }
+
+    /// <summary>
+    /// Besluit 52: zorgt dat er voor elke rol een rekening is. Alleen op verzoek van de gebruiker (besluit 46): een rekening met
+    /// precies die naam krijgt de rol, anders komt er een nieuwe balansrekening op het eerste vrije nummer.
+    /// </summary>
+    public Task ZorgVoorRekeningenAsync(AdministratieSoort administratie, IReadOnlyCollection<RekeningRol> rollen, CancellationToken annulering = default) =>
+        Repository.PasToeAsync(administratie, stand =>
+        {
+            ArgumentNullException.ThrowIfNull(rollen);
+            var wijziging = new BoekhoudingWijziging<bool>(true);
+            var bezet = stand.Rekeningen.Select(r => r.Nummer).ToHashSet();
+            foreach (var rol in rollen.Where(rol => !stand.Rekeningen.Any(r => r.Rol == rol && r.IsActief)))
+            {
+                var (nummer, naam) = rol switch
+                {
+                    RekeningRol.Debiteuren => (1300, "Debiteuren"),
+                    RekeningRol.TeBetalenBtw => (1500, "Te betalen btw"),
+                    RekeningRol.Voorbelasting => (1510, "Voorbelasting"),
+                    RekeningRol.Crediteuren => (1600, "Crediteuren"),
+                    RekeningRol.Prive => (650, "Privé"),
+                    _ => throw new ArgumentOutOfRangeException(nameof(rollen), rol, "Voor deze rol maakt de app geen rekening."),
+                };
+                // Een rol hoort bij één rekening, dus een inactieve voorganger geeft hem af. Niet bij btw: daar bepaalt de rol ook
+                // voor oude boekingen wat een btw-bedrag is.
+                foreach (var inactief in stand.Rekeningen.Where(r => r.Rol == rol && rol is not (RekeningRol.TeBetalenBtw or RekeningRol.Voorbelasting)))
+                {
+                    inactief.WijzigRol(RekeningRol.Geen);
+                }
+
+                if (stand.Rekeningen.FirstOrDefault(r => r.IsActief && r.Soort == RekeningSoort.Balans && r.Rol == RekeningRol.Geen
+                        && string.Equals(r.Naam, naam, StringComparison.OrdinalIgnoreCase)) is { } bestaand)
+                {
+                    bestaand.WijzigRol(rol);
+                    continue;
+                }
+
+                while (!bezet.Add(nummer))
+                {
+                    nummer++;
+                }
+
+                wijziging.Toevoegen.Add(new Grootboekrekening(administratie, nummer, naam, RekeningSoort.Balans, null, rol));
+            }
+
+            return wijziging;
+        }, annulering);
+
+    /// <summary>
+    /// Besluit 52: bewaart een boeking in gewone woorden als concept en geeft het Id. De rekeningen die ervoor nodig zijn (btw,
+    /// debiteuren, crediteuren) komen er vanzelf bij als ze nog ontbreken.
+    /// </summary>
+    /// <param name="administratie">De administratie.</param>
+    /// <param name="boeking">De boeking in gewone woorden.</param>
+    /// <param name="bijlageId">De bon bij deze boeking; die wordt in dezelfde opslag gekoppeld. Is hij weg, dan komt er een boeking zonder bon.</param>
+    /// <param name="annulering">Annulering.</param>
+    public async Task<Guid> BewaarEenvoudigAsync(AdministratieSoort administratie, EenvoudigeBoeking boeking, Guid? bijlageId = null, CancellationToken annulering = default)
+    {
+        ArgumentNullException.ThrowIfNull(boeking);
+        await ZorgVoorRekeningenAsync(administratie, boeking.Rollen, annulering).ConfigureAwait(false);
+        return await Repository.PasToeAsync(administratie, stand =>
+        {
+            var (post, _) = MaakOfWijzig(stand, administratie, boeking.Maak(stand));
+            stand.Bijlagen.FirstOrDefault(b => b.Id == bijlageId)?.KoppelAan(post.Id);
+            var wijziging = new BoekhoudingWijziging<Guid>(post.Id);
+            wijziging.Toevoegen.Add(post);
+            return wijziging;
+        }, annulering).ConfigureAwait(false);
+    }
+
+    /// <summary>Besluit 51: onthoudt dat de gebruiker de btw van dit tijdvak heeft aangegeven, met het bedrag van nu.</summary>
+    /// <exception cref="InvalidOperationException">Het tijdvak loopt nog.</exception>
+    public Task MarkeerAangegevenAsync(AdministratieSoort administratie, Domain.Financien.Btw.Btwtijdvak tijdvak, CancellationToken annulering = default) =>
+        Repository.PasToeAsync(administratie, stand =>
+        {
+            if (tijdvak.Tot >= DateOnly.FromDateTime(tijd.GetLocalNow().DateTime))
+            {
+                throw new InvalidOperationException($"Het tijdvak {tijdvak.Naam} is nog niet voorbij.");
+            }
+
+            var wijziging = new BoekhoudingWijziging<bool>(true);
+            wijziging.Verwijderen.AddRange(stand.AangegevenTijdvakken.Where(a => a.Tijdvak == tijdvak));
+            var aangifte = Btwaangifterekenaar.Bereken(stand, tijdvak);
+            wijziging.Toevoegen.Add(new Domain.Financien.Btw.AangegevenTijdvak(administratie, tijdvak, aangifte.TeBetalen, aangifte.TeBetalenEuro, NuUtc));
+            return wijziging;
+        }, annulering);
+
+    /// <summary>Haalt de markering weg: het tijdvak staat weer open.</summary>
+    public Task HeropenAangifteAsync(AdministratieSoort administratie, Domain.Financien.Btw.Btwtijdvak tijdvak, CancellationToken annulering = default) =>
+        Repository.PasToeAsync(administratie, stand =>
+        {
+            var wijziging = new BoekhoudingWijziging<bool>(true);
+            wijziging.Verwijderen.AddRange(stand.AangegevenTijdvakken.Where(a => a.Tijdvak == tijdvak));
             return wijziging;
         }, annulering);
 
@@ -399,7 +524,7 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
         var dagboek = stand.Dagboeken.SingleOrDefault(d => d.Id == invoer.DagboekId) ?? throw new InvalidOperationException("Het dagboek bestaat niet.");
         var regels = invoer.Regels.Select(r => new RegelInvoer(
             stand.Rekeningen.SingleOrDefault(g => g.Id == r.RekeningId) ?? throw new InvalidOperationException("Een rekening bestaat niet."),
-            r.Omschrijving, r.Debet, r.Credit)).ToList();
+            r.Omschrijving, r.Debet, r.Credit, r.Btw)).ToList();
 
         if (invoer.Id is { } id)
         {

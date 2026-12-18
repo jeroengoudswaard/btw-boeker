@@ -35,6 +35,9 @@ public enum BoekhoudingSubtab
     Grootboekkaart,
     Rapporten,
     Boekjaren,
+
+    /// <summary>De btw-aangifte (besluit 51); achteraan, want het nummer wordt bewaard als laatste pagina.</summary>
+    Btw,
 }
 
 /// <summary>Eén journaalpost in de lijst.</summary>
@@ -90,8 +93,11 @@ public sealed partial class RekeningRegel : ObservableObject
     [NotifyPropertyChangedFor(nameof(IsGewijzigd), nameof(Fout), nameof(Nummer))]
     public partial string Nummertekst { get; set; }
 
+    /// <summary>In de lijst: een rekening die niet meer wordt gebruikt, zegt dat erbij.</summary>
+    public string Lijstnaam => IsActief ? Naam : $"{Naam} (niet in gebruik)";
+
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsGewijzigd), nameof(Fout))]
+    [NotifyPropertyChangedFor(nameof(IsGewijzigd), nameof(Fout), nameof(Lijstnaam))]
     public partial string Naam { get; set; }
 
     [ObservableProperty]

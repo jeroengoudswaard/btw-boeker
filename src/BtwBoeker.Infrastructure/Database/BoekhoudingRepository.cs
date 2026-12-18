@@ -100,6 +100,8 @@ internal sealed class BoekhoudingRepository(Func<BtwBoekerDbContext> maakContext
             .ToListAsync(annulering).ConfigureAwait(false);
         var indelingen = await context.Jaarrekeningindelingen.Include(i => i.Regels).ThenInclude(r => r.Rubrieken)
             .Where(i => i.Administratie == administratie).AsSplitQuery().ToListAsync(annulering).ConfigureAwait(false);
+        var aangegeven = await context.AangegevenTijdvakken.Where(a => a.Administratie == administratie).OrderBy(a => a.Van)
+            .ToListAsync(annulering).ConfigureAwait(false);
         return new BoekhoudingStand(administratie, rubrieken, rekeningen, dagboeken, boekjaren,
             [.. posten.OrderBy(p => p.Datum).ThenBy(p => p.Volgnummer ?? int.MaxValue)])
         {
@@ -109,6 +111,7 @@ internal sealed class BoekhoudingRepository(Func<BtwBoekerDbContext> maakContext
             Relaties = relaties,
             Bijlagen = bijlagen,
             Jaarrekeningindelingen = indelingen,
+            AangegevenTijdvakken = aangegeven,
         };
     }
 }

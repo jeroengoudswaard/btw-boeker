@@ -81,7 +81,7 @@ public sealed partial class ShellViewModel : ObservableObject, IStartwizardRegie
 
     /// <summary>Expert of Eenvoudig voor de woorden in Boekhouding; alleen visueel.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsMenubalkZichtbaar), nameof(GekozenWeergave))]
+    [NotifyPropertyChangedFor(nameof(GekozenWeergave))]
     public partial Weergavemodus Weergave { get; set; }
 
     /// <summary>
@@ -113,6 +113,9 @@ public sealed partial class ShellViewModel : ObservableObject, IStartwizardRegie
     }
 
     public bool IsDatabaseOpen => DatabaseNaam is not null;
+
+    /// <summary>Het hulppaneel (F1), bij de pagina die open is (besluit 54).</summary>
+    public HulpViewModel Hulp => field ??= new HulpViewModel(_boekhouding.Woorden);
 
     /// <summary>De laatst gebruikte database onder de tegels van het welkomstscherm, als hij nog bestaat.</summary>
     public bool HeeftLaatsteDatabase => !IsDatabaseOpen && _instellingen.LaatsteDatabase is { } pad && _beheer.Bestaat(pad);
@@ -364,6 +367,7 @@ public sealed partial class ShellViewModel : ObservableObject, IStartwizardRegie
     Task IStartwizardRegie.RichtBoekhoudingInAsync(Boekhoudingkeuze keuze) =>
         InBoekhoudingAsync(boekhouding => keuze switch
         {
+            Boekhoudingkeuze.Vakantiehuis => boekhouding.VakantiehuisInrichtenCommand.ExecuteAsync(null),
             Boekhoudingkeuze.Sjabloon => boekhouding.SjabloonInlezenCommand.ExecuteAsync(null),
             _ => boekhouding.LeegBeginnenCommand.ExecuteAsync(null),
         });

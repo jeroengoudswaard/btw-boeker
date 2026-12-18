@@ -5,6 +5,7 @@ using System.Xml.Linq;
 using System.Xml.Schema;
 using BtwBoeker.Domain.Financien;
 using BtwBoeker.Domain.Financien.Boekhouding;
+using BtwBoeker.Domain.Financien.Btw;
 using BtwBoeker.Domain.Financien.Relaties;
 
 namespace BtwBoeker.Application.Boekhouding;
@@ -47,6 +48,7 @@ public static class XafSchrijver
             E("taxRegIdent", string.Empty),
             Relaties(stand.Relaties),
             Grootboek(stand.Rekeningen),
+            Btwcodes(stand.Rekeningen, transacties),
             Perioden(invoer.Jaar),
             Openingsbalans(invoer.Jaar, opening),
             Transacties(stand.Dagboeken, transacties));
@@ -199,7 +201,90 @@ public static class XafSchrijver
                 E("effDate", Datum(post.Datum)),
                 E("desc", r.Omschrijving ?? post.Omschrijving),
                 E("amnt", Bedrag(r.Debet.Centen > 0 ? r.Debet.Centen : r.Credit.Centen)),
-                E("amntTp", r.Debet.Centen > 0 ? "D" : "C"))));
+                E("amntTp", r.Debet.Centen > 0 ? "D" : "C"),
+                Btw(post.Regels, i))));
+
+    // ---- Btw (besluit 49, keuze 2A) ---------------------------------------------------------
+
+    /// <summary>De btw-codes die in het jaar zijn gebruikt, met de btw-rekeningen; <c>null</c> zonder btw.</summary>
+    private static XElement? Btwcodes(IReadOnlyList<Grootboekrekening> rekeningen, IEnumerable<Journaalpost> posten)
+    {
+        var codes = posten.SelectMany(p => p.Regels).Where(r => r.Btw.HeeftBtw && !r.IsBtwBedrag).Select(r => r.Btw)
+            .Distinct().OrderBy(c => c.Soort).ThenByDescending(c => c.Percentage).ToList();
+        if (codes.Count == 0)
+        {
+            return null;
+        }
+
+        var teBetalen = rekeningen.FirstOrDefault(r => r.Rol == RekeningRol.TeBetalenBtw);
+        var voorbelasting = rekeningen.FirstOrDefault(r => r.Rol == RekeningRol.Voorbelasting);
+        return new XElement(Ns + "vatCodes", codes.Select(c => new XElement(Ns + "vatCode",
+            E("vatID", BtwId(c)),
+            E("vatDesc", Btwomschrijving(c)),
+            c.Soort != BtwSoort.Voorbelasting && teBetalen is not null ? E("vatToPayAccID", Nummer(teBetalen)) : null,
+            c.Soort == BtwSoort.Voorbelasting && voorbelasting is not null ? E("vatToClaimAccID", Nummer(voorbelasting)) : null)));
+    }
+
+    /// <summary>Het <c>vat</c>-element op een grondslagregel; het btw-bedrag zelf (op de btw-rekening) krijgt er geen.</summary>
+    private static XElement? Btw(IReadOnlyList<Journaalregel> regels, int index)
+    {
+        var regel = regels[index];
+        if (!regel.Btw.HeeftBtw || regel.IsBtwBedrag)
+        {
+            return null;
+        }
+
+        var btw = Btwbedrag(regels, index);
+        return new XElement(Ns + "vat",
+            E("vatID", BtwId(regel.Btw)),
+            E("vatPerc", regel.Btw.Percentage.ToString(CultureInfo.InvariantCulture)),
+            E("vatAmnt", Bedrag(Math.Abs(btw))),
+            E("vatAmntTp", btw > 0 || (btw == 0 && regel.Saldo > 0) ? "D" : "C"));
+    }
+
+    /// <summary>
+    /// De geboekte btw bij een grondslagregel, debet positief: die staat op de eerstvolgende btw-regel met dezelfde code. Horen er meer
+    /// grondslagen bij die regel, dan krijgt de laatste het restant, zodat de som gelijk is aan wat er is geboekt.
+    /// </summary>
+    private static long Btwbedrag(IReadOnlyList<Journaalregel> regels, int index)
+    {
+        var code = regels[index].Btw;
+        var zelfde = regels.Select((r, i) => (Regel: r, Index: i)).Where(x => x.Regel.Btw == code).ToList();
+        var btwregels = zelfde.Where(x => x.Regel.IsBtwBedrag).ToList();
+        if (btwregels.Count == 0)
+        {
+            return 0;
+        }
+
+        var volgende = btwregels.FindIndex(x => x.Index > index);
+        if (volgende < 0)
+        {
+            return Berekend(regels[index]); // met de hand geboekt, met de btw-regel voorop
+        }
+
+        var vorige = volgende == 0 ? -1 : btwregels[volgende - 1].Index;
+        var groep = zelfde.Where(x => !x.Regel.IsBtwBedrag && x.Index > vorige && x.Index < btwregels[volgende].Index).ToList();
+        return groep[^1].Index == index
+            ? btwregels[volgende].Regel.Saldo - groep.SkipLast(1).Sum(x => Berekend(x.Regel))
+            : Berekend(regels[index]);
+
+        static long Berekend(Journaalregel regel) =>
+            Math.Sign(regel.Saldo) * BtwBerekening.Bereken(new Domain.Financien.Bedrag(Math.Abs(regel.Saldo)), regel.Btw.Percentage, bedragInclusiefBtw: false).Btw.Centen;
+    }
+
+    private static string BtwId(BtwCode code) => code.Soort switch
+    {
+        BtwSoort.Omzet => "O",
+        BtwSoort.Voorbelasting => "V",
+        _ => "P",
+    } + code.Percentage.ToString(CultureInfo.InvariantCulture);
+
+    private static string Btwomschrijving(BtwCode code) => code.Soort switch
+    {
+        BtwSoort.Omzet => "Omzet",
+        BtwSoort.Voorbelasting => "Voorbelasting",
+        _ => "Privégebruik",
+    } + " " + code.Percentage.ToString(CultureInfo.InvariantCulture) + " %";
 
     // ---- Hulpjes ----------------------------------------------------------------------------
 
