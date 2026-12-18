@@ -27,6 +27,8 @@ public sealed class WoordenlijstTests
     [InlineData("WinstEnVerlies", "Staat van baten en lasten", "Inkomsten en uitgaven")]
     [InlineData("Concept", "Concept", "Concept")]
     [InlineData("Geboekt", "Geboekt", "Geboekt")]
+    [InlineData("Knop.NaarJournaal", "Naar het journaal", "Naar alle boekingen")]
+    [InlineData("Knop.NaarRekeningschema", "Naar het rekeningschema", "Naar de potjes")]
     public void Woordenlijst_volgt_besluit_128(string sleutel, string expert, string eenvoudig)
     {
         var term = Woordenlijst.Zoek(sleutel);

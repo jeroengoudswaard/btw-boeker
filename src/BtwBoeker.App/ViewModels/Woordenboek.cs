@@ -23,6 +23,9 @@ public sealed partial class Woordenboek : ObservableObject
     /// <exception cref="KeyNotFoundException">De sleutel staat niet in de woordenlijst.</exception>
     public string this[string sleutel] => Tekst(Woordenlijst.Zoek(sleutel));
 
+    /// <summary>De tekst zonder toegangstoets ("_"), voor knoppen waarvan de tekst uit een viewmodel komt.</summary>
+    public string ZonderToets(string sleutel) => this[sleutel].Replace("_", string.Empty, StringComparison.Ordinal);
+
     /// <summary>De uitleg als tooltip; alleen in Eenvoudig.</summary>
     public string? Uitleg(string sleutel) => IsEenvoudig ? Woordenlijst.Zoek(sleutel).Uitleg : null;
 

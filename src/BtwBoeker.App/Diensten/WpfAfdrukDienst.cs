@@ -33,7 +33,9 @@ internal sealed class WpfAfdrukDienst : IAfdrukDienst
         return true;
     }
 
-    internal static FlowDocument MaakDocument(RapportTabel tabel)
+    /// <param name="tabel">Het rapport.</param>
+    /// <param name="opScherm">Op het scherm volgt de ondertitel het thema; op papier is hij altijd grijs op wit.</param>
+    internal static FlowDocument MaakDocument(RapportTabel tabel, bool opScherm = false)
     {
         var document = new FlowDocument
         {
@@ -44,7 +46,13 @@ internal sealed class WpfAfdrukDienst : IAfdrukDienst
         document.Blocks.Add(new Paragraph(new Run(tabel.Titel)) { FontSize = 18, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 4) });
         if (tabel.Subtitel is { } subtitel)
         {
-            document.Blocks.Add(new Paragraph(new Run(subtitel)) { Foreground = Brushes.DimGray, Margin = new Thickness(0, 0, 0, 12) });
+            var alinea = new Paragraph(new Run(subtitel)) { Foreground = Brushes.DimGray, Margin = new Thickness(0, 0, 0, 12) };
+            if (opScherm)
+            {
+                alinea.SetResourceReference(TextElement.ForegroundProperty, "TextFillColorSecondaryBrush");
+            }
+
+            document.Blocks.Add(alinea);
         }
 
         var tabelBlok = new Table { CellSpacing = 0 };

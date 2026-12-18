@@ -220,6 +220,7 @@ public sealed partial class BoekhoudingViewModel
         var rekening = ToewijsRekening ?? Rekeningvan(mutatie);
         var nieuw = new BoekingsregelRegel(null, rekening, BoekingsregelVoorwaarden.Van(mutatie))
         {
+            Woorden = Woorden,
             Naam = mutatie.Tegennaam ?? mutatie.Code.Omschrijving,
             GekozenBtwtarief = BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == (mutatie.PostId is null ? ToewijsBtw?.Percentage : Btwvan(mutatie))),
         };
@@ -362,7 +363,7 @@ public sealed partial class BoekhoudingViewModel
     // ---- Boekingsregels ----------------------------------------------------------------------
 
     [RelayCommand]
-    private void NieuweRegel() => VoegRegelToe(new BoekingsregelRegel(null, null));
+    private void NieuweRegel() => VoegRegelToe(new BoekingsregelRegel(null, null) { Woorden = Woorden });
 
     private void VoegRegelToe(BoekingsregelRegel regel)
     {
@@ -438,7 +439,7 @@ public sealed partial class BoekhoudingViewModel
         foreach (var regel in _stand!.Boekingsregels.OrderBy(r => r.Volgorde).ThenBy(r => r.Id))
         {
             var rij = _halveRegels.Find(r => r.Id == regel.Id)
-                ?? new BoekingsregelRegel(regel, Toewijsrekeningen.FirstOrDefault(r => r.Id == regel.Rekening.Id) ?? regel.Rekening);
+                ?? new BoekingsregelRegel(regel, Toewijsrekeningen.FirstOrDefault(r => r.Id == regel.Rekening.Id) ?? regel.Rekening) { Woorden = Woorden };
             VoegGeladenRegelToe(rij);
         }
 

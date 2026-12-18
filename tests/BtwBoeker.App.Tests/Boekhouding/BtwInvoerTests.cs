@@ -196,7 +196,13 @@ public sealed class BtwInvoerTests : IDisposable
         regel.GekozenRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == 4115);
 
         regel.GekozenBtwtarief = BoekingsregelRegel.Btwtarieven.Single(t => t.Tekst == "21 %");
-        Assert.Contains("Voorbelasting", regel.Fout, StringComparison.Ordinal);
+        Assert.Equal("Wijs eerst een rekening Voorbelasting aan in het rekeningschema.", regel.Fout);
+
+        var gemeld = new List<string?>();
+        regel.PropertyChanged += (_, e) => gemeld.Add(e.PropertyName);
+        vm.Woorden.Weergave = Application.Instellingen.Weergavemodus.Eenvoudig;
+        Assert.Equal("Wijs eerst bij Potjes een potje Voorbelasting aan.", regel.Fout);
+        Assert.Contains(nameof(regel.Fout), gemeld); // wisselt direct mee
 
         regel.GekozenRekening = vm.Toewijsrekeningen.Single(r => r.Nummer == 8020); // omzet: te betalen btw is er wel
         Assert.Null(regel.Fout);
@@ -219,6 +225,14 @@ public sealed class BtwInvoerTests : IDisposable
         Assert.Equal("Voorbelasting", editor.OntbrekendeBtwrekening);
         Assert.Contains(editor.Fouten, f => f.Contains("Voorbelasting", StringComparison.Ordinal));
         Assert.False(editor.KanBoeken);
+        Assert.Equal("Wijs eerst een rekening Voorbelasting aan in het rekeningschema.", editor.Boekmelding);
+
+        var gemeld = new List<string?>();
+        editor.PropertyChanged += (_, e) => gemeld.Add(e.PropertyName);
+        vm.Woorden.Weergave = Application.Instellingen.Weergavemodus.Eenvoudig;
+        Assert.Same(editor, vm.Editor); // de ingevulde boeking blijft staan
+        Assert.Equal("Wijs eerst bij Potjes een potje Voorbelasting aan.", editor.Boekmelding);
+        Assert.Contains(nameof(editor.Boekmelding), gemeld); // wisselt direct mee
 
         vm.NaarRekeningschemaCommand.Execute(null);
         Assert.Equal(BoekhoudingSubtab.Rekeningschema, vm.Subtab);

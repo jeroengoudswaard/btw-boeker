@@ -31,7 +31,7 @@
 
             <Label Content="{Binding Rekeninglabel}" Target="{Binding ElementName=Rekeningveld}" Padding="0,12,0,4" />
             <ComboBox x:Name="Rekeningveld" ItemsSource="{Binding Rekeningen}" SelectedItem="{Binding GekozenRekening}" IsTextSearchEnabled="True"
-                      ToolTip="Kies wat het beste past. Staat het er niet bij, maak dan een rekening bij Meer… › Rekeningschema." AutomationProperties.AutomationId="BoekingRekening" />
+                      ToolTip="{DynamicResource T.Tip.Boekingrekening}" AutomationProperties.AutomationId="BoekingRekening" />
 
             <Label Content="Bt_w" Target="{Binding ElementName=Btwveld}" Padding="0,12,0,4" />
             <ComboBox x:Name="Btwveld" ItemsSource="{x:Static vm:BoekingsregelRegel.Btwtarieven}" SelectedItem="{Binding GekozenBtwtarief}" Width="160" HorizontalAlignment="Left"

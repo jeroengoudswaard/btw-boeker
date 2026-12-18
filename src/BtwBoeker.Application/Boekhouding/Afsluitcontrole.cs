@@ -51,7 +51,7 @@ public sealed record Afsluitcontrole(Afsluitbeletsel Beletsel, int? EerderJaar =
         Afsluitbeletsel.EerderJaarOpen => "Sluit eerst de eerdere boekjaren af.",
         Afsluitbeletsel.Concepten => string.Create(CultureInfo.CurrentCulture,
             $"Er {(Concepten == 1 ? "staat nog 1 conceptpost" : $"staan nog {Concepten} conceptposten")} in {jaar}. Boek of verwijder ze eerst."),
-        Afsluitbeletsel.GeenReserve => "Wijs eerst een reserverekening aan (bijv. 600 Algemene reserve) bij Rekeningschema.",
+        Afsluitbeletsel.GeenReserve => "Wijs eerst een reserverekening aan (bijv. 600 Algemene reserve).",
         _ => null,
     };
 }

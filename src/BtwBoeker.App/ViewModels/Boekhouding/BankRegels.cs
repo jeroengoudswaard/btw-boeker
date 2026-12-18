@@ -98,6 +98,12 @@ public sealed partial class BoekingsregelRegel : ObservableObject
         _origineel = regel is null ? string.Empty : Momentopname();
     }
 
+    /// <summary>De woorden van de gekozen weergave, voor de melding bij een ontbrekende btw-rekening.</summary>
+    public required Woordenboek Woorden { get; init; }
+
+    /// <summary>De weergave is gewisseld: de melding noemt het scherm bij zijn nieuwe naam.</summary>
+    internal void WoordenGewijzigd() => OnPropertyChanged(nameof(Fout));
+
     public int? Id { get; }
 
     public int Volgorde { get; }
@@ -166,7 +172,7 @@ public sealed partial class BoekingsregelRegel : ObservableObject
         : Voorwaarden.IsLeeg ? "Geef minstens één voorwaarde."
         : Voorwaarden is { BedragVan: { } van, BedragTot: { } tot } && van > tot ? "Het bedrag 'van' is groter dan 'tot'."
         : !string.IsNullOrWhiteSpace(TegenIban) && !Iban.Maak(TegenIban).ControlegetalGeldig ? "Het tegen-IBAN klopt niet."
-        : GekozenBtwtarief.Percentage is > 0 && OntbrekendeBtwrol is { } rol ? $"Wijs eerst een rekening {rol} aan in het rekeningschema."
+        : GekozenBtwtarief.Percentage is > 0 && OntbrekendeBtwrol is { } rol ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Woorden["Tekst.WijsBtwAan"], rol)
         : null;
 
     /// <summary>Besluit 50: de rol van de btw-rekening die voor dit tarief nog ontbreekt, of <c>null</c>.</summary>

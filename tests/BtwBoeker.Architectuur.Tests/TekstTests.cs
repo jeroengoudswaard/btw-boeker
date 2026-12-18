@@ -79,6 +79,27 @@ public partial class TekstTests
         Assert.DoesNotContain("Header=\"Credit\"", xaml, StringComparison.Ordinal);
     }
 
+    private static readonly string[] Schermmappen = ["Views", "ViewModels"];
+
+    [GeneratedRegex(@"\b(het|bij|›) _?(journaal|rekeningschema)\b|› _?(journaal|rekeningschema)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex VasteVerwijzing();
+
+    /// <summary>Knoppen en toelichtingen noemen een scherm zoals het in de gekozen weergave heet, dus uit de woordenlijst (v0.23.1).</summary>
+    [Fact]
+    public void Verwijzingen_naar_het_journaal_en_het_rekeningschema_komen_uit_de_woordenlijst()
+    {
+        var app = Path.Combine(Repositorymap(), "src", "BtwBoeker.App");
+        var fouten = Schermmappen
+            .SelectMany(m => Directory.EnumerateFiles(Path.Combine(app, m), "*.*", SearchOption.AllDirectories))
+            .Where(b => Path.GetExtension(b) is ".xaml" or ".cs")
+            .SelectMany(b => File.ReadLines(b).Select((regel, i) => (Bron: $"{Path.GetFileName(b)}:{i + 1}", Regel: regel.Trim())))
+            .Where(r => !r.Regel.StartsWith("//", StringComparison.Ordinal) && !r.Regel.StartsWith("<!--", StringComparison.Ordinal) && VasteVerwijzing().IsMatch(r.Regel))
+            .Select(r => $"{r.Bron}: {r.Regel}")
+            .ToList();
+
+        Assert.True(fouten.Count == 0, string.Join(Environment.NewLine, fouten));
+    }
+
     [Fact]
     public void De_woordenlijst_is_gewone_taal()
     {

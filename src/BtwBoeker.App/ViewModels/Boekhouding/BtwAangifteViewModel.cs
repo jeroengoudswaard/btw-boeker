@@ -31,19 +31,23 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
     private readonly Func<DateOnly> _vandaag;
     private readonly Func<Func<BoekhoudingDienst, Task>, Task> _voerUit;
     private readonly Action<BoekhoudingSubtab, int> _naar;
+    private readonly Woordenboek _woorden;
     private BoekhoudingStand? _stand;
 
     /// <param name="administratie">Bepaalt of de aangifte per maand of per kwartaal gaat.</param>
     /// <param name="vandaag">De datum van vandaag.</param>
     /// <param name="voerUit">Voert een opdracht van de dienst uit, meldt fouten op de pagina en laadt daarna opnieuw.</param>
     /// <param name="naar">Naar een ander onderdeel, in het jaar van de aangifte.</param>
+    /// <param name="woorden">De woorden van de gekozen weergave.</param>
     public BtwAangifteViewModel(
-        AdministratieViewModel administratie, Func<DateOnly> vandaag, Func<Func<BoekhoudingDienst, Task>, Task> voerUit, Action<BoekhoudingSubtab, int> naar)
+        AdministratieViewModel administratie, Func<DateOnly> vandaag, Func<Func<BoekhoudingDienst, Task>, Task> voerUit, Action<BoekhoudingSubtab, int> naar,
+        Woordenboek woorden)
     {
         _administratie = administratie;
         _vandaag = vandaag;
         _voerUit = voerUit;
         _naar = naar;
+        _woorden = woorden;
         administratie.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(AdministratieViewModel.Btwtijdvaksoort))
@@ -85,7 +89,7 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
             if (Aangifte is { } a)
             {
                 Voeg(a.TeVerwerken, "banktransactie is nog niet verwerkt.", "banktransacties zijn nog niet verwerkt.", "Naar de bank", BoekhoudingSubtab.Bank);
-                Voeg(a.Concepten, "boeking is nog een concept en telt niet mee.", "boekingen zijn nog een concept en tellen niet mee.", "Naar het journaal", BoekhoudingSubtab.Journaal);
+                Voeg(a.Concepten, "boeking is nog een concept en telt niet mee.", "boekingen zijn nog een concept en tellen niet mee.", _woorden.ZonderToets("Knop.NaarJournaal"), BoekhoudingSubtab.Journaal);
                 Voeg(a.Bonnen, "bon hoort nog nergens bij.", "bonnen horen nog nergens bij.", "Naar de bonnen", BoekhoudingSubtab.Postvak);
             }
 
@@ -100,6 +104,9 @@ public sealed partial class BtwAangifteViewModel : ObservableObject
             }
         }
     }
+
+    /// <summary>De weergave is gewisseld: de knoppen noemen de schermen bij hun nieuwe naam.</summary>
+    internal void WoordenGewijzigd() => OnPropertyChanged(nameof(Controlepunten));
 
     public bool IsAllesVerwerkt => Aangifte is not null && Controlepunten.Count == 0;
 

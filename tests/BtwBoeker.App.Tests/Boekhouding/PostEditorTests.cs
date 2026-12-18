@@ -1,3 +1,4 @@
+using BtwBoeker.App.ViewModels;
 using BtwBoeker.App.ViewModels.Boekhouding;
 using BtwBoeker.Domain.Administraties;
 using BtwBoeker.Domain.Financien;
@@ -32,7 +33,7 @@ public sealed class PostEditorTests
     public void Elke_regel_kiest_uit_de_rekeningen_van_zijn_eigen_editor()
     {
         var rekeningen = Rekeningen();
-        var editor = new PostEditor(Concept(rekeningen), [Memoriaal], rekeningen, new DateOnly(2026, 11, 11));
+        var editor = new PostEditor(Concept(rekeningen), [Memoriaal], rekeningen, new DateOnly(2026, 11, 11), new Woordenboek());
 
         Assert.All(editor.Regels, r =>
         {
@@ -48,9 +49,9 @@ public sealed class PostEditorTests
     [Fact]
     public void Na_herladen_kiest_een_regel_uit_de_nieuwe_lijst_en_niet_uit_de_oude()
     {
-        var oud = new PostEditor(Concept(Rekeningen()), [Memoriaal], Rekeningen(), new DateOnly(2026, 11, 11));
+        var oud = new PostEditor(Concept(Rekeningen()), [Memoriaal], Rekeningen(), new DateOnly(2026, 11, 11), new Woordenboek());
         var herladen = Rekeningen(); // na opslaan elders: nieuwe objecten voor dezelfde rekeningen
-        var nieuw = new PostEditor(Concept(herladen), [Memoriaal], herladen, new DateOnly(2026, 11, 11));
+        var nieuw = new PostEditor(Concept(herladen), [Memoriaal], herladen, new DateOnly(2026, 11, 11), new Woordenboek());
 
         Assert.NotSame(oud.Regels[0].Rekeningen, nieuw.Regels[0].Rekeningen);
         Assert.All(nieuw.Regels, r => Assert.Contains(r.GekozenRekening!, r.Rekeningen));
