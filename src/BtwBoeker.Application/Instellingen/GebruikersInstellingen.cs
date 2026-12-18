@@ -27,8 +27,8 @@ public sealed record GebruikersInstellingen
 {
     public Thema Thema { get; init; } = Thema.Systeem;
 
-    /// <summary>Standaard Expert.</summary>
-    public Weergavemodus Weergave { get; init; } = Weergavemodus.Expert;
+    /// <summary>Standaard Eenvoudig (besluit 57); een eerder bewaarde keuze blijft staan.</summary>
+    public Weergavemodus Weergave { get; init; } = Weergavemodus.Eenvoudig;
 
     public string? LaatsteDatabase { get; init; }
 

@@ -23,28 +23,12 @@ public sealed partial class ShellViewModel
 {
     private readonly HashSet<ModuleSoort> _meerOpen = [];
     private bool _synchroniseren;
-    private bool _menubalkTijdelijk;
 
     /// <summary>De regels van de navigatiebalk; onderdelen alleen van de module die open is.</summary>
     public ObservableCollection<NavigatieItem> Navigatie { get; } = [];
 
     [ObservableProperty]
     public partial NavigatieItem? GeselecteerdeNavigatie { get; set; }
-
-    /// <summary>In Expert altijd; in Eenvoudig alleen tijdelijk na Alt.</summary>
-    public bool IsMenubalkZichtbaar => Weergave == Application.Instellingen.Weergavemodus.Expert || _menubalkTijdelijk;
-
-    public void ToonMenubalkTijdelijk()
-    {
-        _menubalkTijdelijk = true;
-        OnPropertyChanged(nameof(IsMenubalkZichtbaar));
-    }
-
-    public void VerbergTijdelijkeMenubalk()
-    {
-        _menubalkTijdelijk = false;
-        OnPropertyChanged(nameof(IsMenubalkZichtbaar));
-    }
 
     private void ZetStatus(Statussoort soort, string tekst) => Meldingsbalk.Toon(soort, tekst);
 

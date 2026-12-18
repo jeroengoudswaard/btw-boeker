@@ -5,6 +5,7 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
 ## [Onuitgebracht]
 
 ### Toegevoegd
+- **Beginnen voor een vakantiehuis** (besluit 56): één knop zet de rekeningen klaar. Bij het eerste bankafschrift is de rekening *Bank* al gekozen.
 - **Btw-aangifte, per kwartaal of per maand** (besluit 51). Een eigen pagina onder Start.
   - Drie stappen: controleren of alles meetelt, de bedragen overnemen in Mijn Belastingdienst Zakelijk, betalen en markeren.
   - Hele euro's, afgerond in uw voordeel; de centen staan in de tooltip.
@@ -33,6 +34,10 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
   - De invoer van btw in het journaal volgt in de volgende fase.
 
 ### Gewijzigd
+- **Eenvoudig is de standaard** voor nieuwe gebruikers (besluit 57). Had u al een keuze, dan verandert er niets; wisselen kan bij Instellingen › Woorden.
+  - De menubalk staat er ook in Eenvoudig altijd.
+  - *Concept* en *boeken* heten in Eenvoudig en Expert hetzelfde.
+  - De hulp noemt knoppen zoals ze op het scherm staan.
 - **Rustiger en beter leesbaar** (besluit 55).
   - Grijze toelichtingen zijn donkerder; ze waren slecht leesbaar.
   - In een klein venster neemt een geopende boeking of transactie de hele breedte. De volgende knop staat vast onderaan.

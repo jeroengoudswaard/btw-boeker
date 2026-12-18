@@ -16,7 +16,7 @@ public sealed class ShellNavigatieTests
 
     private readonly FakeDatabaseBeheer _beheer = new();
     private readonly FakeDialoogService _dialogen = new();
-    private readonly InMemoryInstellingenOpslag _instellingen = new() { Instellingen = new GebruikersInstellingen { StartwizardGetoond = true } };
+    private readonly InMemoryInstellingenOpslag _instellingen = new() { Instellingen = new GebruikersInstellingen { StartwizardGetoond = true, Weergave = Weergavemodus.Expert } };
 
     private ShellViewModel MaakShell() =>
         new(_beheer, _instellingen, _dialogen, new FakeThemaService(), FakeBoekhouding.Hulpmiddelen(),
@@ -357,19 +357,5 @@ public sealed class ShellNavigatieTests
         await shell.SluitDatabaseCommand.ExecuteAsync(null);
 
         Assert.False(sessie.HeeftLuisteraar);
-    }
-
-    [Fact]
-    public async Task Menubalk_in_eenvoudig_alleen_tijdelijk_via_alt()
-    {
-        var shell = await OpenAsync();
-        Assert.True(shell.IsMenubalkZichtbaar);
-
-        shell.KiesWeergaveCommand.Execute(Weergavemodus.Eenvoudig);
-        Assert.False(shell.IsMenubalkZichtbaar);
-        shell.ToonMenubalkTijdelijk();
-        Assert.True(shell.IsMenubalkZichtbaar);
-        shell.VerbergTijdelijkeMenubalk();
-        Assert.False(shell.IsMenubalkZichtbaar);
     }
 }

@@ -38,6 +38,22 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
             return wijziging;
         }, annulering);
 
+    /// <summary>
+    /// Besluit 56: richt een lege administratie in voor een vakantiehuis (<see cref="Vakantiehuis"/>), zonder vragen. In januari
+    /// is ook het vorige jaar open, want dan moet de aangifte over het laatste tijdvak nog.
+    /// </summary>
+    public async Task RichtVakantiehuisInAsync(AdministratieSoort administratie, CancellationToken annulering = default)
+    {
+        var nu = tijd.GetLocalNow();
+        var beginjaar = nu.Month == 1 ? nu.Year - 1 : nu.Year;
+        var voorstel = Rekeningsjablonen.Voorstel(Rekeningsjablonen.Rekeningen(Vakantiehuis.Sjabloon), beginjaar) with { MetVerkoopboek = false };
+        await ImporteerAsync(administratie, voorstel, annulering: annulering).ConfigureAwait(false);
+        if (beginjaar != nu.Year)
+        {
+            await OpenBoekjaarAsync(administratie, nu.Year, annulering).ConfigureAwait(false);
+        }
+    }
+
     /// <summary>Opent een (nieuw) boekjaar, bijvoorbeeld om alvast in het volgende jaar te boeken.</summary>
     public Task OpenBoekjaarAsync(AdministratieSoort administratie, int jaar, CancellationToken annulering = default) =>
         Repository.PasToeAsync(administratie, stand =>

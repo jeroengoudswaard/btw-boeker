@@ -26,7 +26,7 @@ public sealed class ShellSchilTests
 
     private readonly FakeDatabaseBeheer _beheer = new();
     private readonly FakeDialoogService _dialogen = new();
-    private readonly InMemoryInstellingenOpslag _instellingen = new() { Instellingen = new GebruikersInstellingen { StartwizardGetoond = true } };
+    private readonly InMemoryInstellingenOpslag _instellingen = new() { Instellingen = new GebruikersInstellingen { StartwizardGetoond = true, Weergave = Weergavemodus.Expert } };
 
     private ShellViewModel MaakShell() =>
         new(_beheer, _instellingen, _dialogen, new FakeThemaService(), FakeBoekhouding.Hulpmiddelen(),

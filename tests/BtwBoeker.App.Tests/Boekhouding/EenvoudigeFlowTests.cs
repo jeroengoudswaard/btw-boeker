@@ -295,4 +295,28 @@ public sealed class EenvoudigeFlowTests : IDisposable
         Assert.Null(boeking.GekozenBtwtarief);
         Assert.Equal("Kies of er btw op de bon staat.", boeking.Btwfout);
     }
+
+    /// <summary>Besluit 56: van een lege administratie naar het eerste bankafschrift, zonder iets te hoeven weten.</summary>
+    [Fact]
+    public async Task Beginnen_voor_een_vakantiehuis_is_een_klik_en_het_bankafschrift_vindt_de_rekening()
+    {
+        using var omgeving = new BoekhoudingTestomgeving();
+        var vm = omgeving.Maak();
+        await vm.VernieuwCommand.ExecuteAsync(null);
+        Assert.True(vm.IsLeeg);
+
+        await vm.VakantiehuisInrichtenCommand.ExecuteAsync(null);
+
+        Assert.False(vm.IsLeeg);
+        Assert.Contains("eerste bankafschrift", vm.Melding, StringComparison.Ordinal);
+        Assert.Contains(vm.Rekeningkeuzes, r => r.Naam == "Huuropbrengst");
+
+        var stand = await omgeving.Opslag.LaadAsync(Domain.Administraties.AdministratieSoort.Standaard);
+        var wizard = new BankImportViewModel(new Application.Bank.BankDienst(omgeving.Sessie, omgeving.Tijd), stand, Domain.Administraties.AdministratieSoort.Standaard,
+            [omgeving.CamtBestand(Application.Tests.Bank.CamtVoorbeeld.Betaal, new Application.Tests.Bank.VbAfschrift(new DateOnly(2026, 1, 1), 0))]);
+        await wizard.VolgendeCommand.ExecuteAsync(null);
+
+        Assert.Equal("Bank", Assert.Single(wizard.Rekeningen).GekozenRekening?.Naam);
+        Assert.True(wizard.VolgendeCommand.CanExecute(null));
+    }
 }

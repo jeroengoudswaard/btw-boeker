@@ -75,16 +75,14 @@
 
         <!-- ===== Menubalk ===== -->
         <!-- In Expert altijd zichtbaar; in Eenvoudig alleen na Alt (zoals Verkenner). -->
-        <Menu x:Name="Menubalk" DockPanel.Dock="Top" AutomationProperties.AutomationId="Menubalk"
-              Visibility="{Binding IsMenubalkZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}"
-              IsKeyboardFocusWithinChanged="Menubalk_IsKeyboardFocusWithinChanged">
+        <Menu x:Name="Menubalk" DockPanel.Dock="Top" AutomationProperties.AutomationId="Menubalk">
             <MenuItem Header="_Bestand" AutomationProperties.AutomationId="Menu_Bestand">
                 <MenuItem Header="_Nieuwe administratie…" InputGestureText="Ctrl+N" Command="{Binding NieuweDatabaseCommand}" />
                 <MenuItem Header="_Openen…" InputGestureText="Ctrl+O" Command="{Binding OpenDatabaseCommand}" />
                 <MenuItem Header="_Sluiten" Command="{Binding SluitDatabaseCommand}" />
                 <Separator />
                 <MenuItem Header="Start_wizard…" Command="{Binding StartwizardCommand}"
-                  ToolTip="Stap voor stap de administratie, het rekeningschema en de bank inrichten"
+                  ToolTip="Stap voor stap de administratie, de rekeningen en de bank inrichten"
                           AutomationProperties.AutomationId="Menu_Startwizard" />
                 <Separator />
                 <MenuItem Header="Op_slaan" InputGestureText="Ctrl+S" Command="{Binding OpslaanCommand}" />

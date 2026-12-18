@@ -471,6 +471,16 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             await LaadAsync(null);
         }, "De boekhouding kon niet worden ingericht.");
 
+    /// <summary>Besluit 56: de rekeningen voor een vakantiehuis klaarzetten, zonder vragen.</summary>
+    [RelayCommand]
+    private Task VakantiehuisInrichtenAsync() =>
+        VoerUitAsync(async () =>
+        {
+            await _dienst.RichtVakantiehuisInAsync(Soort);
+            await LaadAsync(null);
+            Melding = "✓ Klaar om te beginnen. Lees nu uw eerste bankafschrift in, bij " + _hulpmiddelen.Woorden["Bank"] + ".";
+        }, "De boekhouding kon niet worden ingericht.");
+
     /// <summary>Bestand › Importeren › Rekeningschema-sjabloon.</summary>
     [RelayCommand]
     private Task SjabloonInlezenAsync()

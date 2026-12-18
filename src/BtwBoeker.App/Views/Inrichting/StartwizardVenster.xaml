@@ -73,12 +73,11 @@
 
                 <StackPanel Visibility="{Binding Huidig, Converter={StaticResource GelijkAanZichtbaar}, ConverterParameter=Welkom}">
                     <TextBlock Style="{StaticResource Toelichting}" FontSize="16" Margin="0,0,0,16"
-                               Text="Deze wizard helpt u de administratie, het rekeningschema en de bank in te richten. U kunt stappen overslaan en later verdergaan." />
+                               Text="Deze wizard helpt u de administratie, de rekeningen en de bank in te richten. U kunt stappen overslaan en later verdergaan." />
                     <Border Style="{StaticResource Stapkaart}">
                         <StackPanel>
                             <TextBlock Text="Wat u nodig hebt" FontWeight="SemiBold" Margin="0,0,0,8" />
                             <TextBlock Style="{StaticResource Toelichting}" Text="• Een sterk wachtwoord voor de versleutelde administratie" />
-                            <TextBlock Style="{StaticResource Toelichting}" Text="• Uw rekeningschema en beginstanden" />
                             <TextBlock Style="{StaticResource Toelichting}" Text="• Een bankafschrift van de Rabobank" ToolTip="Een CAMT.053-bestand, te downloaden in Rabo Online Bankieren" />
                         </StackPanel>
                     </Border>
@@ -95,9 +94,11 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding Huidig, Converter={StaticResource GelijkAanZichtbaar}, ConverterParameter=Boekhouding}">
-                    <TextBlock Style="{StaticResource Toelichting}" Text="Richt het rekeningschema in en vul de beginsaldi in. U kunt ook leeg beginnen en later gegevens importeren." Margin="0,0,0,16" />
+                    <TextBlock Style="{StaticResource Toelichting}" TextWrapping="Wrap" Text="Met één klik staan de rekeningen voor een vakantiehuis klaar, zoals huuropbrengst, energie en parkkosten. Later wijzigen of toevoegen kan altijd." Margin="0,0,0,16" />
                     <StackPanel Orientation="Horizontal">
-                        <Button Content="Sjabloon…" Command="{Binding BoekhoudingInrichtenCommand}" CommandParameter="{x:Static vm:Boekhoudingkeuze.Sjabloon}"
+                        <Button Content="Beginnen voor een vakantiehuis" Command="{Binding BoekhoudingInrichtenCommand}" CommandParameter="{x:Static vm:Boekhoudingkeuze.Vakantiehuis}"
+                                Style="{DynamicResource AccentButtonStyle}" AutomationProperties.AutomationId="StartwizardVakantiehuis" />
+                        <Button Content="Sjabloon…" Command="{Binding BoekhoudingInrichtenCommand}" CommandParameter="{x:Static vm:Boekhoudingkeuze.Sjabloon}" Margin="8,0,0,0"
                                 AutomationProperties.AutomationId="StartwizardSjabloon" />
                         <Button Content="Leeg beginnen" Command="{Binding BoekhoudingInrichtenCommand}" CommandParameter="{x:Static vm:Boekhoudingkeuze.Leeg}"
                                 Margin="8,0,0,0" AutomationProperties.AutomationId="StartwizardLeeg" />
@@ -105,7 +106,7 @@
                 </StackPanel>
 
                 <StackPanel Visibility="{Binding Huidig, Converter={StaticResource GelijkAanZichtbaar}, ConverterParameter=Bank}">
-                    <TextBlock Style="{StaticResource Toelichting}" Text="Lees een bankafschrift in om de beginstanden te controleren en transacties te verwerken." Margin="0,0,0,16" />
+                    <TextBlock Style="{StaticResource Toelichting}" Text="Lees een bankafschrift in. Daarna deelt u de transacties in." Margin="0,0,0,16" />
                     <Button Content="Bankafschrift inlezen…" Command="{Binding BankInlezenCommand}"
                             Visibility="{Binding KanBankInlezen, Converter={StaticResource BoolNaarZichtbaar}}"
                             HorizontalAlignment="Left" AutomationProperties.AutomationId="StartwizardBankInlezen" />

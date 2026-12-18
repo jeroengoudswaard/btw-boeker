@@ -283,7 +283,7 @@ public sealed class ShellViewModelTests
         _dialogen.WachtwoordAntwoorden.Enqueue(new WachtwoordInvoer(Wachtwoord, false));
         await shell.OpenDatabaseCommand.ExecuteAsync(null);
 
-        Assert.Equal("Boekhouding", shell.GeselecteerdePagina!.Titel);
+        Assert.Equal("Financiën", shell.GeselecteerdePagina!.Titel);
         Assert.Equal(AdministratieSoort.Standaard, shell.Administratie!.Soort);
     }
 

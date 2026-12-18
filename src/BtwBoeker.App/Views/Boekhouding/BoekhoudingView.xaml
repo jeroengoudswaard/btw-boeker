@@ -84,9 +84,11 @@
             <StackPanel>
                 <TextBlock Text="Deze administratie heeft nog geen boekhouding" Style="{StaticResource Sectietitel}" />
                 <TextBlock Style="{StaticResource Toelichting}" Margin="0,0,0,12" TextWrapping="Wrap"
-                           Text="Begin met een rekeningschema-sjabloon of met een leeg rekeningschema. Bij een sjabloon voert u daarna de beginsaldi in." />
+                           Text="Met één klik staan de rekeningen voor een vakantiehuis klaar, zoals huuropbrengst, energie en parkkosten. Later wijzigen of toevoegen kan altijd." />
                 <WrapPanel>
-                    <Button Content="Sjabloon_bestand…" Command="{Binding SjabloonInlezenCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}"
+                    <Button Content="Beginnen voor een _vakantiehuis" Command="{Binding VakantiehuisInrichtenCommand}" Style="{DynamicResource AccentButtonStyle}" ContentTemplate="{StaticResource Toegangstekst}"
+                            Margin="0,0,8,8" ToolTip="Zet een stuk of tien rekeningen klaar en opent dit jaar; daarna kunt u meteen een bankafschrift inlezen" AutomationProperties.AutomationId="VakantiehuisInrichten" />
+                    <Button Content="Sjabloon_bestand…" Command="{Binding SjabloonInlezenCommand}"
                             Margin="0,0,8,8" ToolTip="Een rekeningschema-sjabloon (.btwsjabloon), bijvoorbeeld geëxporteerd uit een andere administratie"
                             AutomationProperties.AutomationId="SjabloonInlezen" />
                     <Button Content="_Leeg beginnen" Command="{Binding LeegBeginnenCommand}" Margin="0,0,8,8" ToolTip="Begint zonder rekeningen; u maakt ze zelf bij Rekeningschema" AutomationProperties.AutomationId="LeegBeginnen" />

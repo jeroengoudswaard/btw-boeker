@@ -18,6 +18,7 @@ public sealed class JsonInstellingenOpslagTests : IDisposable
         var instellingen = opslag.Laad();
 
         Assert.Equal(Thema.Systeem, instellingen.Thema);
+        Assert.Equal(Weergavemodus.Eenvoudig, instellingen.Weergave); // besluit 57
         Assert.Null(instellingen.LaatsteDatabase);
         Assert.Null(instellingen.LaatstePagina);
     }
@@ -41,6 +42,16 @@ public sealed class JsonInstellingenOpslagTests : IDisposable
         Assert.Equal(origineel.LaatsteDatabase, gelezen.LaatsteDatabase);
         Assert.Equal(origineel.LaatstePagina, gelezen.LaatstePagina);
         Assert.True(gelezen.StartwizardGetoond);
+    }
+
+    /// <summary>Besluit 57: de nieuwe standaard verandert niets voor wie Expert al had staan.</summary>
+    [Fact]
+    public void Een_bewaarde_keuze_voor_expert_blijft_staan()
+    {
+        var opslag = new JsonInstellingenOpslag(_map.Bestand("instellingen.json"));
+        opslag.Bewaar(new GebruikersInstellingen { Weergave = Weergavemodus.Expert });
+
+        Assert.Equal(Weergavemodus.Expert, opslag.Laad().Weergave);
     }
 
     /// <summary>

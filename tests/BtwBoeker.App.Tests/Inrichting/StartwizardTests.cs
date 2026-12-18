@@ -138,6 +138,19 @@ public sealed class StartwizardTests
     }
 
     [Fact]
+    public async Task Boekhouding_inrichten_voor_een_vakantiehuis()
+    {
+        var shell = await MaakShellMetOpenDatabase();
+        _dialogen.Startwizard = async w =>
+        {
+            await w.BoekhoudingInrichtenCommand.ExecuteAsync(Boekhoudingkeuze.Vakantiehuis);
+            Assert.True(w.Status.BoekhoudingIngericht);
+        };
+
+        await shell.StartwizardCommand.ExecuteAsync(null);
+    }
+
+    [Fact]
     public async Task Boekhouding_inrichten_via_de_bestaande_route()
     {
         var shell = await MaakShellMetOpenDatabase();

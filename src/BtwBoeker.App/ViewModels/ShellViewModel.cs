@@ -81,7 +81,7 @@ public sealed partial class ShellViewModel : ObservableObject, IStartwizardRegie
 
     /// <summary>Expert of Eenvoudig voor de woorden in Boekhouding; alleen visueel.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsMenubalkZichtbaar), nameof(GekozenWeergave))]
+    [NotifyPropertyChangedFor(nameof(GekozenWeergave))]
     public partial Weergavemodus Weergave { get; set; }
 
     /// <summary>
@@ -367,6 +367,7 @@ public sealed partial class ShellViewModel : ObservableObject, IStartwizardRegie
     Task IStartwizardRegie.RichtBoekhoudingInAsync(Boekhoudingkeuze keuze) =>
         InBoekhoudingAsync(boekhouding => keuze switch
         {
+            Boekhoudingkeuze.Vakantiehuis => boekhouding.VakantiehuisInrichtenCommand.ExecuteAsync(null),
             Boekhoudingkeuze.Sjabloon => boekhouding.SjabloonInlezenCommand.ExecuteAsync(null),
             _ => boekhouding.LeegBeginnenCommand.ExecuteAsync(null),
         });

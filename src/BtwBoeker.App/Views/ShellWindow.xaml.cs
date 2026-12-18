@@ -104,19 +104,6 @@ public partial class ShellWindow : Window
         }
     }
 
-    /// <summary>In Eenvoudig toont Alt de menubalk tijdelijk, zodat ook Alt+letter werkt.</summary>
-    protected override void OnPreviewKeyDown(KeyEventArgs e)
-    {
-        ArgumentNullException.ThrowIfNull(e);
-        if (e.Key == Key.System && e.SystemKey is (Key.LeftAlt or Key.RightAlt) && !_viewModel.IsMenubalkZichtbaar)
-        {
-            _viewModel.ToonMenubalkTijdelijk();
-            UpdateLayout();
-        }
-
-        base.OnPreviewKeyDown(e);
-    }
-
     /// <summary>Een klik op <i>Meer…</i> klapt om; hij selecteert de regel niet.</summary>
     private void Navigatiebalk_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
@@ -135,15 +122,6 @@ public partial class ShellWindow : Window
         {
             _viewModel.MeerWisselenCommand.Execute(meer);
             e.Handled = true;
-        }
-    }
-
-    /// <summary>Verlaat de gebruiker het menu (Escape, klik elders of een keuze), dan verdwijnt de tijdelijke menubalk weer.</summary>
-    private void Menubalk_IsKeyboardFocusWithinChanged(object sender, DependencyPropertyChangedEventArgs e)
-    {
-        if (e.NewValue is false)
-        {
-            _viewModel.VerbergTijdelijkeMenubalk();
         }
     }
 

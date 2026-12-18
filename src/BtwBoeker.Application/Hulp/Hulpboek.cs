@@ -36,7 +36,7 @@ public static partial class Hulpboek
                 new("Bankafschrift inlezen", "Log in bij uw bank en download de transacties van het kwartaal als CAMT.053. Bij de Rabobank staat dat bij Downloaden van transacties. Klik op Start op Inlezen en kies het bestand. Twee keer hetzelfde inlezen kan geen kwaad: de app slaat over wat er al staat."),
                 new("Banktransacties indelen", "Kies bij elke transactie waar het voor was en of er btw op zit. Wat niets met het huisje te maken heeft, zet u op Dit is privé. Wat elke maand terugkomt, laat u met Regel maken voortaan vanzelf gaan."),
                 new("Bonnen toevoegen", "Sleep alle bonnen en nota's in de app, ook van wat u nog niet heeft betaald. De app zoekt de boeking erbij. Is die er niet, dan maakt u hem met één klik van de bon."),
-                new("Nakijken en boeken", "Loop de concepten langs in het {Journaal}. Klopt het, kies dan Concepten boeken. Pas daarna telt het mee."),
+                new("Nakijken en boeken", "Loop de concepten langs bij {Journaal}. Klopt het, kies dan {Knop.ConceptenBoeken}. Pas daarna telt het mee."),
                 new("Btw aangeven", "Open Btw-aangifte, neem de bedragen over in Mijn Belastingdienst Zakelijk en betaal. Markeer het kwartaal daarna als aangegeven. Klaar tot het volgende kwartaal."),
             ],
             [
@@ -48,7 +48,7 @@ public static partial class Hulpboek
         new(Voorbeelden, "Hoe boek ik…",
             "Zoek het voorbeeld dat het meest lijkt op wat u voor u heeft. Debet en credit staan erbij voor wie het wil weten; de app vult ze zelf in.",
             [
-                new("De energierekening, al betaald via de bank", "Ga naar {Bank}, kies de transactie, kies Energie, kies 21 % btw en dan Toewijzen. Van € 121,00 boekt de app € 100,00 energie en € 21,00 btw die u terugkrijgt. (Energie en Voorbelasting debet, bank credit.)"),
+                new("De energierekening, al betaald via de bank", "Ga naar {Bank}, kies de transactie, kies Energie, kies 21 % btw en dan {Knop.Toewijzen}. Van € 121,00 boekt de app € 100,00 energie en € 21,00 btw die u terugkrijgt. (Energie en Voorbelasting debet, bank credit.)"),
                 new("Een nota die u nog niet heeft betaald", "Sleep de nota bij Bonnen en kies Boeking maken van deze bon. Datum, bedrag en btw staan er al; kies alleen waar het voor was. Betaalt u later, dan herkent de app de betaling bij {Bank} en vraagt: Ja, klopt. (Kosten en Voorbelasting debet, Crediteuren credit.)"),
                 new("De afrekening van de verhuurorganisatie", "Kies Nieuwe boeking en dan Inkomst. Vul de hele huur in, inclusief btw en vóór aftrek van kosten. Kies daarna Er is iets ingehouden en vul de commissie, schoonmaak en andere ingehouden kosten in, elk met hun eigen btw. De app laat zien wat er op de bank komt; dat moet gelijk zijn aan het bedrag onderaan de afrekening. (Debiteuren en kosten debet, huuropbrengst en btw credit.)"),
                 new("Een gast betaalt rechtstreeks aan u", "Ga naar {Bank}, kies de ontvangst, kies de huuropbrengst en 21 % btw. Overnachtingen tot en met 31 december 2025 zijn 9 %, vanaf 1 januari 2026 is het 21 %. De datum van het verblijf telt, niet de datum van betalen."),
@@ -57,17 +57,17 @@ public static partial class Hulpboek
                 new("Een privé-uitgave van de rekening van het huisje", "Ga naar {Bank}, kies de transactie en klik op Dit is privé. Het telt nergens mee, maar uw banksaldo klopt dan wel."),
                 new("Een kassabon met twee soorten btw", "Sleep de bon bij Bonnen en kies Boeking maken van deze bon. Leest de app 9 % en 21 % allebei, dan boekt ze allebei. Lukt dat niet, bijvoorbeeld bij een foto, maak dan twee boekingen: een voor het deel met 9 % en een voor het deel met 21 %."),
                 new("Het saldo van de bankrekening toen u met de app begon", "Dit doet u één keer. Kies Nieuwe boeking, open Zo wordt het geboekt en kies Zelf debet en credit invullen. Neem de datum van de dag voor uw eerste afschrift, vul bij de bankrekening het saldo van die dag in bij debet, en bij Eigen vermogen hetzelfde bedrag bij credit. Valt die dag in een jaar dat niet in de app staat, neem dan de eerste dag van het jaar."),
-                new("Een borgsom van een gast", "Borg is geen omzet: u betaalt haar terug. Maak één keer een rekening Borgsommen met soort Balans. Kies die rekening bij het ontvangen en bij het terugbetalen, beide met Geen btw. Daarna staat ze weer op nul. Houdt u iets in voor schade, boek dat deel dan als opbrengst."),
-                new("Toeristenbelasting", "U int die voor de gemeente. Staat ze apart op de rekening van de gast, dan is het geen omzet en zit er geen btw op. Maak één keer een rekening Toeristenbelasting met soort Balans, en kies die bij het ontvangen en bij het betalen aan de gemeente. Regelt de verhuurorganisatie dit voor u, dan hoeft u niets te doen."),
+                new("Een borgsom van een gast", "Borg is geen omzet: u betaalt haar terug. Maak bij {Rekeningschema} één keer een {rekening} Borgsommen met soort Balans. Kies dat bij het ontvangen en bij het terugbetalen, beide met Geen btw. Daarna staat ze weer op nul. Houdt u iets in voor schade, boek dat deel dan als opbrengst."),
+                new("Toeristenbelasting", "U int die voor de gemeente. Staat ze apart op de rekening van de gast, dan is het geen omzet en zit er geen btw op. Maak bij {Rekeningschema} één keer een {rekening} Toeristenbelasting met soort Balans, en kies die bij het ontvangen en bij het betalen aan de gemeente. Regelt de verhuurorganisatie dit voor u, dan hoeft u niets te doen."),
                 new("Geld terug, of een creditnota", "Vul bij Nieuwe boeking het bedrag in met een minteken ervoor, bijvoorbeeld -12,10. De btw gaat er dan ook weer af."),
                 new("Bankkosten, verzekering en gemeentelijke belastingen", "Kies Geen btw. Op deze nota's staat geen btw, dus u kunt ook niets terugvragen."),
                 new("De btw betalen aan de Belastingdienst", "Staat de betaling op het bankafschrift, dan herkent de app haar als u het kwartaal als aangegeven heeft gemarkeerd: kies Ja, klopt. Gebeurt dat niet, kies dan zelf Te betalen btw, zonder btw. Omdat u hele euro's betaalt, blijft er soms een paar cent staan; dat geeft niet."),
                 new("Het huisje zelf gebruiken", "Gebruikt u het huisje ook privé, dan mag u niet alle btw op de kosten terugvragen. Hoe u dat verdeelt hangt af van uw situatie; vraag het één keer aan de Belastingdienst of uw boekhouder. Boeken doet u met Zelf debet en credit invullen: kies op de opbrengstrekening Privégebruik 21 %."),
-                new("Een grote aankoop, zoals een keuken", "De btw vraagt u meteen terug, zoals bij elke nota. Maar iets wat jaren meegaat, telt meestal niet in één keer als kosten. Kies een rekening voor inventaris en vraag uw boekhouder hoe u het verdeelt over de jaren."),
+                new("Een grote aankoop, zoals een keuken", "De btw vraagt u meteen terug, zoals bij elke nota. Maar iets wat jaren meegaat, telt meestal niet in één keer als kosten. Kies Inventaris en vraag uw boekhouder hoe u het verdeelt over de jaren."),
             ],
             [
                 new("Mijn voorbeeld staat er niet bij.", "Kies wat er het meest op lijkt en laat de boeking een concept. Een concept kunt u altijd nog wijzigen of weggooien. Vraag het na, en boek daarna pas."),
-                new("Wat als ik me vergis?", "Is het nog een concept, wijzig het dan gewoon. Is het al geboekt, open dan de boeking in het {Journaal} en kies Tegenboeken: de app draait hem terug en u boekt hem opnieuw."),
+                new("Wat als ik me vergis?", "Is het nog een concept, wijzig het dan gewoon. Is het al geboekt, open dan de boeking bij {Journaal} en kies {Knop.Tegenboeken}: de app draait hem terug en u boekt hem opnieuw."),
             ]),
 
         new(Btwregels, "Btw: hoeveel en wanneer",
@@ -127,7 +127,7 @@ public static partial class Hulpboek
                 new("Markeer als aangegeven", "Dan weet de app dat dit kwartaal klaar is, herkent ze de betaling bij {Bank} en waarschuwt ze als er later nog iets bijkomt.", "BtwMarkeren"),
             ],
             [
-                new("Het bedrag lijkt me te hoog.", "Kijk of alle bonnen erin zitten: zonder bon geen btw terug. Kijk daarna in het {Journaal} of bij kosten niet per ongeluk Geen btw is gekozen."),
+                new("Het bedrag lijkt me te hoog.", "Kijk of alle bonnen erin zitten: zonder bon geen btw terug. Kijk daarna bij {Journaal} of bij kosten niet per ongeluk Geen btw is gekozen."),
                 new("Ik krijg geld terug. Klopt dat?", "Ja, dat kan. In een kwartaal met weinig verhuur en veel kosten krijgt u meer btw terug dan u moet betalen."),
                 new("Wat zijn 1a, 1b en 5b?", "Zo heten de vakken bij de Belastingdienst. 1a is omzet met 21 %, 1b omzet met 9 %, 1d privégebruik, 1e omzet met 0 %, en 5b is de btw die u terugkrijgt."),
             ]),
@@ -137,11 +137,11 @@ public static partial class Hulpboek
             [
                 new("Een uitgave of inkomst invoeren", "Kies Nieuwe boeking. Vul in wat er op de bon staat: bedrag, waarvoor, btw en datum. Meer hoeft niet; onder Zo wordt het geboekt ziet u wat de app ervan maakt.", "NieuwePost"),
                 new("Nakijken", "Klik op een boeking om haar te openen. Een concept kunt u nog wijzigen; een geboekte niet meer."),
-                new("Boeken", "Kies Concepten boeken. Alles wat klopt wordt definitief en telt dan mee. Wat niet klopt blijft een concept, met de reden erbij.", "JournaalAllesBoeken"),
+                new("Boeken", "Kies {Knop.ConceptenBoeken}. Alles wat klopt wordt definitief en telt dan mee. Wat niet klopt blijft een concept, met de reden erbij.", "JournaalAllesBoeken"),
                 new("Bonnen die ontbreken", "Met de knop zonder bon ziet u uitgaven waar geen bon bij zit. Open zo'n boeking en sleep de bon erin.", "FilterZonderBon"),
             ],
             [
-                new("Ik heb een fout geboekt.", "Open de boeking en kies Tegenboeken. De app maakt een boeking die precies het omgekeerde doet. Voer haar daarna opnieuw in, maar dan goed."),
+                new("Ik heb een fout geboekt.", "Open de boeking en kies {Knop.Tegenboeken}. De app maakt een boeking die precies het omgekeerde doet. Voer haar daarna opnieuw in, maar dan goed."),
                 new("Waarom kan ik een geboekte boeking niet gewoon wijzigen?", "De Belastingdienst wil kunnen zien wat er is veranderd. Met een tegenboeking blijft dat zichtbaar."),
                 new("Hoe vul ik zelf debet en credit in?", "Kies Nieuwe boeking, open Zo wordt het geboekt en kies Zelf debet en credit invullen. Beide kanten moeten samen gelijk zijn."),
             ]),
@@ -153,13 +153,13 @@ public static partial class Hulpboek
                 new("Kies een transactie", "Klik op een regel in de lijst. U ziet van wie het is en wat de omschrijving was."),
                 new("Kies waar het bij hoort", "Bijvoorbeeld Energie, of Huuropbrengst. Typ de eerste letters om sneller te zoeken.", "Toewijsrekening"),
                 new("Kies de btw", "Kijk op de bon. Het bedrag van de bank is inclusief btw; de app haalt de btw eruit. Volgende keer weet ze het tarief nog.", "Toewijsbtw"),
-                new("Toewijzen", "De transactie wordt een concept en de volgende staat klaar.", "Toewijzen"),
+                new("{Knop.Toewijzen}", "De transactie wordt een concept en de volgende staat klaar.", "Toewijzen"),
                 new("Laat het voortaan vanzelf gaan", "Komt iets elke maand terug, kies dan Regel maken. De volgende keer is de transactie al ingedeeld voordat u kijkt.", "RegelMaken"),
             ],
             [
                 new("Er staat: dit lijkt de betaling van…", "U heeft de nota al ingevoerd en dit is de betaling. Kies Ja, klopt. Kies dan niet nog eens Energie, anders telt de nota dubbel."),
                 new("Er staan ook privé-uitgaven tussen.", "Kies Dit is privé. Het telt nergens mee, maar het saldo klopt dan met uw bank."),
-                new("Eén betaling is voor twee dingen.", "Wijs de transactie eerst toe aan een van de twee. Kies daarna Naar de boeking en verdeel het bedrag daar over twee regels."),
+                new("Eén betaling is voor twee dingen.", "Deel de transactie eerst in bij een van de twee. Kies daarna Naar de boeking en verdeel het bedrag daar over twee regels."),
                 new("Er staat een ⚠ bij het saldo.", "Alles is ingedeeld, maar het saldo in de app is anders dan bij de bank. Meestal ontbreekt er een afschrift tussenin, of is het beginsaldo nog niet geboekt; zie Hoe boek ik…"),
                 new("Ik zie geen bestand met CAMT.053 bij mijn bank.", "Zoek bij de bank naar Downloaden of Exporteren van transacties, en kies het formaat CAMT.053 of XML."),
             ]),
@@ -209,19 +209,19 @@ public static partial class Hulpboek
         new("Boekhouding.Rekeningschema", "{Rekeningschema}",
             "De lijst met bakjes waarin de app alles bij elkaar optelt. Een stuk of tien is voor een huisje genoeg.",
             [
-                new("Klik op een rekening om haar te bekijken", "U ziet de naam, de soort en het saldo.", "Rekeningschema"),
-                new("Een rekening toevoegen", "Kies Nieuwe rekening. Kies een vrij nummer, een duidelijke naam, en bij soort Resultaat voor kosten en opbrengsten. Kies daarna of het baten of lasten zijn."),
-                new("Niet meer nodig?", "Zet Actief uit. De rekening verdwijnt uit de keuzelijsten; oude boekingen blijven kloppen."),
-                new("De rol, onder Geavanceerd", "Die vertelt de app welke rekening ze voor iets bijzonders gebruikt, zoals de btw of privé. De app maakt deze rekeningen zelf als u ze nodig heeft."),
+                new("Klik op een {rekening} om te bekijken", "U ziet de naam, de soort en het saldo.", "Rekeningschema"),
+                new("Een {rekening} toevoegen", "Kies {Knop.NieuweRekening}. Kies een vrij nummer, een duidelijke naam, en bij soort Resultaat voor kosten en opbrengsten. Kies daarna {Baten} of {Lasten}."),
+                new("Niet meer nodig", "Zet Actief uit. U ziet hem dan niet meer in de keuzelijsten; oude boekingen blijven kloppen."),
+                new("De rol, onder Geavanceerd", "Die vertelt de app wat ze voor iets bijzonders gebruikt, zoals de btw of privé. De app regelt dit zelf; u hoeft hier niets te doen."),
             ],
             [
-                new("Welke rekeningen heb ik nodig?", "Voor een huisje bijvoorbeeld: Huuropbrengst, Energie, Parkkosten, Commissie, Schoonmaak, Onderhoud, Verzekering, Belastingen en Bankkosten. De rest komt vanzelf."),
-                new("Ik heb een verkeerde rekening gekozen.", "In een concept kiest u gewoon een andere. Is het al geboekt, kies dan Tegenboeken en voer het opnieuw in."),
+                new("Welke {rekeningen} heb ik nodig?", "Voor een huisje is dit genoeg: Huuropbrengst, Parkkosten, Energie, Onderhoud, Schoonmaak, Commissie, Verzekering, Belastingen, Bankkosten en Overige kosten. Met Beginnen voor een vakantiehuis staan ze er al. De rest komt vanzelf."),
+                new("Ik heb verkeerd gekozen.", "In een concept kiest u gewoon iets anders. Is het al geboekt, kies dan {Knop.Tegenboeken} en voer het opnieuw in."),
             ]),
 
         new("Boekhouding.Grootboekkaart", "{Grootboekkaart}",
-            "Alles wat op één rekening is geboekt, op volgorde van datum. Handig als een totaal u verrast.",
-            [new("Kies een rekening", "U ziet elke boeking en de stand daarna. Het bedrag onderaan is het totaal dat ook in de overzichten staat.", "KaartRekening")],
+            "Alles wat op één {rekening} is geboekt, op volgorde van datum. Handig als een totaal u verrast.",
+            [new("Kies een {rekening}", "U ziet elke boeking en de stand daarna. Het bedrag onderaan is het totaal dat ook in de overzichten staat.", "KaartRekening")],
             []),
 
         new("Boekhouding.Boekjaren", "{Boekjaren}",
@@ -239,7 +239,7 @@ public static partial class Hulpboek
             "Alles wordt meteen bewaard; er is geen knop Opslaan.",
             [
                 new("Per kwartaal of per maand", "Kies wat de Belastingdienst u heeft opgegeven. Dit hoeft maar één keer.", "TijdvakKwartaal"),
-                new("Woorden", "Eenvoudig gebruikt gewone woorden, zoals potjes in plaats van rekeningen. De cijfers blijven gelijk.", "WeergaveEenvoudig"),
+                new("Woorden", "Eenvoudig gebruikt gewone woorden, zoals potjes. Expert gebruikt de woorden van een boekhouder, zoals rekeningen en journaal. De cijfers blijven gelijk.", "WeergaveEenvoudig"),
             ],
             [
                 new("Hoe maak ik een back-up?", "Kies Bestand en dan Back-up maken. Bewaar het bestand ergens anders dan op deze computer, bijvoorbeeld op een USB-stick. Doe dat na elke aangifte."),
@@ -250,12 +250,14 @@ public static partial class Hulpboek
     public static Hulponderwerp? Zoek(string sleutel) => Onderwerpen.FirstOrDefault(o => o.Sleutel == sleutel);
 
     /// <summary>Vult de namen tussen accolades in, in de woorden van de gekozen weergave.</summary>
-    public static string Vul(string tekst, Func<string, string> woord) => Plaats().Replace(tekst, m => woord(m.Groups[1].Value));
+    /// <remarks>Van een knop vallen de toegangstoets (_) en de puntjes erachter weg.</remarks>
+    public static string Vul(string tekst, Func<string, string> woord) =>
+        Plaats().Replace(tekst, m => woord(m.Groups[1].Value).Replace("_", string.Empty, StringComparison.Ordinal).TrimEnd('…'));
 
-    /// <summary>De handleiding (docs/HANDLEIDING.md), in Expert-woorden.</summary>
+    /// <summary>De handleiding (docs/HANDLEIDING.md), in de woorden van Eenvoudig, de standaard (besluit 57).</summary>
     public static string AlsMarkdown()
     {
-        static string V(string tekst) => Vul(tekst, s => Woordenlijst.Zoek(s).Expert);
+        static string V(string tekst) => Vul(tekst, s => Woordenlijst.Zoek(s).Eenvoudig);
         var boek = new StringBuilder();
         boek.Append("# Handleiding BTW-Boeker\n\nVoor wie eens per kwartaal de btw van een vakantiehuisje doet en geen boekhouder is. Dezelfde tekst staat in de app: druk op F1.\n\n");
         boek.Append("*Dit bestand wordt gemaakt uit `Hulpboek.cs`; pas de tekst daar aan. De uitleg over belastingen is algemeen. Twijfelt u, vraag het dan aan de Belastingdienst of uw boekhouder.*\n");

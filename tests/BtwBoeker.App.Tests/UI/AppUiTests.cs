@@ -122,7 +122,7 @@ public sealed class AppUiTests : IDisposable
 
         Sneltoets(venster, VirtualKeyShort.KEY_1); // Boekhouding
         Zoek(venster, "BoekhoudingTabblad");
-        Assert.True(Retry.WhileFalse(() => Zoek(venster, "Paginatitel").Name == "Boekhouding", Wachttijd).Result, Diagnose(venster)); // nog niet ingericht
+        Assert.True(Retry.WhileFalse(() => Zoek(venster, "Paginatitel").Name == "Financiën", Wachttijd).Result, Diagnose(venster)); // nog niet ingericht
         Bewaar(venster, "03-boekhouding");
 
         // Besluit 42: Instellingen bewaart direct, zonder knop Opslaan; het thema kiezen werkt ook via UI Automation.
@@ -464,13 +464,15 @@ public sealed class AppUiTests : IDisposable
     private void BewaarInstellingen(GebruikersInstellingen instellingen) =>
         new JsonInstellingenOpslag(Path.Combine(_datamap, "instellingen.json")).Bewaar(instellingen);
 
-    /// <summary>In Eenvoudig is de menubalk weg; Alt toont hem tijdelijk. De wisselaar en de navigatiebalk staan links.</summary>
+    /// <summary>
+    /// Besluiten 56 en 57: een nieuwe gebruiker ziet gewone woorden en gewoon een menubalk, en is met één klik ingericht.
+    /// </summary>
     [Fact(Timeout = Timeout)]
-    public async Task Eenvoudig_verbergt_de_menubalk_en_alt_toont_hem_tijdelijk()
+    public async Task Nieuwe_administratie_in_eenvoudig_met_een_klik_ingericht()
     {
         var db = Path.Combine(_datamap, "btw-boeker.btwdb");
         await new DatabaseBeheer().MaakAanAsync(db, Wachtwoord);
-        BewaarInstellingen(new GebruikersInstellingen { LaatsteDatabase = db, Weergave = Weergavemodus.Eenvoudig, StartwizardGetoond = true });
+        BewaarInstellingen(new GebruikersInstellingen { LaatsteDatabase = db, StartwizardGetoond = true });
 
         var venster = Start();
         VoerWachtwoordIn(venster);
@@ -479,25 +481,15 @@ public sealed class AppUiTests : IDisposable
         Zoek(venster, "Navigatiebalk");
         Assert.Null(venster.FindFirstDescendant(c => c.ByAutomationId("Administratiewisselaar"))); // besluit 26: geen wisselaar
         Zoek(venster, "Startkaarten");
-        // Een ingeklapt element staat niet in de UI Automation-boom.
-        Assert.Null(venster.FindFirstDescendant(c => c.ByAutomationId("Menubalk")));
-        Bewaar(venster, "16-eenvoudig-zonder-menubalk");
+        Zoek(venster, "Menubalk");
 
-        // Zoals Sneltoets: Alt pas sturen als de toetsenbordfocus aantoonbaar in dit app-proces ligt (in 1 van 6 runs kwam hij
-        // anders niet aan); bij falen een schermafbeelding en Diagnose().
-        if (!Retry.WhileFalse(() => { venster.SetForeground(); return HeeftEigenFocus(); }, Wachttijd, TimeSpan.FromMilliseconds(500)).Result)
-        {
-            throw new Xunit.Sdk.XunitException("De app kreeg de voorgrond niet; Alt is niet verstuurd. " + Diagnose(venster));
-        }
-
-        Keyboard.Type(VirtualKeyShort.ALT);
-        ZoekMetDiagnose(venster, "Menubalk");
-        Keyboard.Type(VirtualKeyShort.ESCAPE);
-        Assert.True(Retry.WhileFalse(() => venster.FindFirstDescendant(c => c.ByAutomationId("Menubalk")) is null, Wachttijd).Result,
-            "De tijdelijke menubalk verdween niet na Escape.");
-
-        Kies(venster, "Nav_Boekhouding.Bank"); // besluit 33: de onderdelen staan direct in de navigatie
-        Zoek(venster, "BoekhoudingTabblad");
+        Kies(venster, "Nav_Boekhouding.Journaal"); // besluit 33: de onderdelen staan direct in de navigatie
+        Zoek(venster, "BoekhoudingLeeg");
+        Bewaar(venster, "16-eenvoudig-leeg");
+        Zoek(venster, "VakantiehuisInrichten").AsButton().Invoke();
+        Zoek(venster, "NieuwePost");
+        Assert.True(Retry.WhileFalse(() => Zoek(venster, "Paginatitel").Name == "Alle boekingen", Wachttijd).Result, Diagnose(venster));
+        Bewaar(venster, "17-eenvoudig-ingericht");
         Sluit(venster);
     }
 
