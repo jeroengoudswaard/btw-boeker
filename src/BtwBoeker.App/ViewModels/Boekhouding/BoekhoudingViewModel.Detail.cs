@@ -42,11 +42,7 @@ public sealed partial class BoekhoudingViewModel
             case BoekhoudingSubtab.Journaal:
                 if (IsDetailOpen && BevestigVerwerpen())
                 {
-                    EenvoudigeBoeking = null;
-                    _selectieWordtGezet = true;
-                    GeselecteerdePost = null;
-                    _selectieWordtGezet = false;
-                    ToonEditor(null, nieuw: false);
+                    SluitBoeking();
                 }
 
                 break;
@@ -72,6 +68,16 @@ public sealed partial class BoekhoudingViewModel
 
         MeldDetail();
         return Task.CompletedTask;
+    }
+
+    /// <summary>Sluit de open boeking, ook met wijzigingen; vraag dus eerst <see cref="BevestigVerwerpen"/>.</summary>
+    private void SluitBoeking()
+    {
+        EenvoudigeBoeking = null;
+        _selectieWordtGezet = true;
+        GeselecteerdePost = null;
+        _selectieWordtGezet = false;
+        ToonEditor(null, nieuw: false);
     }
 
     private void SluitRegel()

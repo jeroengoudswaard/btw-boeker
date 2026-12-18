@@ -63,10 +63,7 @@ public sealed partial class BoekhoudingViewModel
         }
 
         Subtab = BoekhoudingSubtab.Journaal;
-        _selectieWordtGezet = true;
-        GeselecteerdePost = null;
-        _selectieWordtGezet = false;
-        ToonEditor(null, nieuw: false);
+        SluitBoeking();
         EenvoudigeBoeking = new EenvoudigeBoekingViewModel(stand, Vandaag, bon, btw);
     }
 
@@ -139,7 +136,7 @@ public sealed partial class BoekhoudingViewModel
         return VoerUitAsync(async () =>
         {
             await Bankdienst.WijsToeAsync(Soort, mutatie.Id, betaling.Tegenrekening.Id, $"Betaling {betaling.Omschrijving}");
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
             KiesMutatie(volgende);
         }, null);
     }
@@ -157,7 +154,7 @@ public sealed partial class BoekhoudingViewModel
         return VoerUitAsync(async () =>
         {
             await Bankdienst.WijsToeAanPriveAsync(Soort, mutatie.Id);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
             KiesMutatie(volgende);
         }, null);
     }

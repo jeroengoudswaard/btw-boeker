@@ -39,6 +39,11 @@ Wat per versie en per stap is gebouwd, getest en uitgebracht, verplaatst uit CLA
   - Knoppen, toelichtingen en tooltips die naar het journaal of het rekeningschema verwijzen, komen uit de woordenlijst; `TekstTests` bewaakt dat.
   - Tests eerst, rood en daarna groen: `ThemakleurTests` (contrast ten minste 4,5 in licht en donker), de woordwissel in `BtwInvoerTests`, `ActiesVolgensStatusTests` en `BtwAangiftePaginaTests`.
   - Windows (2026-12-18): zonder UI-tests 755/755 groen (Domain 99, Application 227, Architectuur 65, Infrastructure 71, App 293), UI-tests 13/13 (de snelheidsmeting deed niets, want die vraagt een omgevingsvariabele); op 22 schermafbeeldingen geen zwarte tekst meer buiten de accentknop.
+- **v0.23.2** (2026-12-18): invoer in een open boeking blijft staan (besluit 62, keuzes 1A en 2A; branch `herstel-invoer-0.23.2`).
+  - Oorzaak: filteren en opnieuw laden maakten de editor altijd opnieuw. Nu laat `PasPostfilterToe` een editor met wijzigingen staan, en zet `HerlaadAsync` de invoer na het laden terug. `LaadAsync` verwerpt de invoer en is alleen voor opslaan, boeken en F5.
+  - Tests eerst: `InvoerBehoudenTests` (51), op de oude code 26 rood, daarna groen. Ze dekken vijftien handelingen voor een concept, en dertien voor een nieuwe boeking en een boeking in gewone woorden.
+  - Windows: zonder UI-tests 806/806 groen (Domain 99, Application 227, Architectuur 65, Infrastructure 71, App 344), UI-tests 13/13.
+  - Gevonden, niet hersteld: een tweede bankafschrift van een al gekoppelde rekening inlezen geeft een onverwachte fout, en niet-opgeslagen potjes, boekingsregels en relaties verdwijnen nog bij opnieuw laden (zie *Nagaan* in CLAUDE.md).
 - **UX-review ronde 1 (2026-11-15): vastgelegd** in de sectie *UX-review* hieronder (branch `ux-review`). Open vragen beantwoord (1A 2A 3A 4A → besluiten 32–35).
 - **Ronde 2, stap 0: gereed (2026-11-15).**
   - Ontwerpcanvas (privé): https://claude.ai/artifact/XutibZfpyGC37Nw5NeWXiF. Het heeft 14 borden: overzicht, schets van de nieuwe schil met Journaal, schets van Start na stap 3, en 11 schermborden met opname, bevindingen en voorstel.
