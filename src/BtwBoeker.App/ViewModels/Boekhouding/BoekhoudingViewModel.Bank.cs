@@ -151,11 +151,23 @@ public sealed partial class BoekhoudingViewModel
         }, null);
     }
 
-    /// <summary>Ctrl+B: alle concepten boeken na controle, ook die niet van de bank komen (besluit 52).</summary>
+    /// <summary>
+    /// Ctrl+B: alle concepten boeken na controle, ook die niet van de bank komen (besluit 52). Wat openstaat wordt eerst bewaard,
+    /// want een geboekte boeking is niet meer te wijzigen; klopt het nog niet, dan wordt er niets geboekt.
+    /// </summary>
     [RelayCommand]
     private async Task ConceptenBoekenAsync()
     {
-        var aantal = _stand?.Posten.Count(p => !p.IsGeboekt) ?? 0;
+        var isGewijzigd = HeeftOnopgeslagenWijzigingen;
+        var reden = Editor is { IsGewijzigd: true } editor ? editor.Boekmelding : EenvoudigeBoeking is { IsGewijzigd: true } boeking ? boeking.Fout : null;
+        if (reden is not null)
+        {
+            Foutmelding = $"Er is niets geboekt. Maak eerst de boeking af die openstaat: {reden}";
+            return;
+        }
+
+        var aantal = (_stand?.Posten.Count(p => !p.IsGeboekt) ?? 0)
+            + (Editor is { IsGewijzigd: true, Id: null } || EenvoudigeBoeking is { IsGewijzigd: true } ? 1 : 0);
         if (aantal == 0)
         {
             Melding = Woorden["Melding.GeenBankconcepten"];
@@ -163,8 +175,14 @@ public sealed partial class BoekhoudingViewModel
         }
 
         if (!_dialogen.Bevestig("Concepten boeken",
-                string.Create(CultureInfo.CurrentCulture, $"Wilt u {aantal} {(aantal == 1 ? "concept" : "concepten")} boeken? Een geboekte boeking kan alleen nog worden teruggedraaid.")))
+                string.Create(CultureInfo.CurrentCulture, $"{(isGewijzigd ? "Uw wijzigingen worden eerst bewaard. " : string.Empty)}Wilt u {aantal} {(aantal == 1 ? "concept" : "concepten")} boeken? Een geboekte boeking kan alleen nog worden teruggedraaid.")))
         {
+            return;
+        }
+
+        if (isGewijzigd && !await BewaarAsync())
+        {
+            Foutmelding ??= "Er is niets geboekt: nog niet alles kon worden opgeslagen.";
             return;
         }
 
@@ -203,15 +221,21 @@ public sealed partial class BoekhoudingViewModel
         var nieuw = new BoekingsregelRegel(null, rekening, BoekingsregelVoorwaarden.Van(mutatie))
         {
             Naam = mutatie.Tegennaam ?? mutatie.Code.Omschrijving,
+            GekozenBtwtarief = BoekingsregelRegel.Btwtarieven.First(t => t.Percentage == (mutatie.PostId is null ? ToewijsBtw?.Percentage : Btwvan(mutatie))),
         };
         VoegRegelToe(nieuw);
     }
 
-    private Grootboekrekening? Rekeningvan(Bankmutatie mutatie)
+    private Grootboekrekening? Rekeningvan(Bankmutatie mutatie) => Tegenregelvan(mutatie)?.Rekening;
+
+    /// <summary>Het tarief waarmee de transactie is geboekt; <c>null</c> is geen btw.</summary>
+    private int? Btwvan(Bankmutatie mutatie) => Tegenregelvan(mutatie)?.Btw is { HeeftBtw: true } btw ? btw.Percentage : null;
+
+    private Journaalregel? Tegenregelvan(Bankmutatie mutatie)
     {
         var bank = mutatie.Dagboek.Rekening;
         return mutatie.PostId is { } id && _stand?.Posten.FirstOrDefault(p => p.Id == id) is { } post
-            ? post.Regels.Select(r => r.Rekening).FirstOrDefault(r => bank is null || r.Id != bank.Id)
+            ? post.Regels.FirstOrDefault(r => bank is null || r.Rekening.Id != bank.Id)
             : null;
     }
 

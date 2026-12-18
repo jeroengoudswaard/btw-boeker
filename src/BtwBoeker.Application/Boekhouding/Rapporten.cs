@@ -61,7 +61,9 @@ public static class Rapporten
         rijen.Add(new RapportRij(["5a  Verschuldigde omzetbelasting", null, Euro(aangifte.VerschuldigdEuro), null, Centen(aangifte.Verschuldigd)], false, false));
         rijen.Add(new RapportRij(["5b  Voorbelasting", null, Euro(aangifte.VoorbelastingEuro), null, Centen(aangifte.Voorbelasting)], false, false));
         rijen.Add(new RapportRij([aangifte.TeBetalenEuro < 0 ? "Terug te vragen" : "Te betalen", null, Euro(Math.Abs(aangifte.TeBetalenEuro)), null, Centen(Math.Abs(aangifte.TeBetalen))], false, true));
-        return new RapportTabel($"Btw-aangifte {aangifte.Tijdvak.Naam}", administratie,
+        var subtitel = !aangifte.IsGedekt && aangifte.Eerder.Count > 0
+            ? $"{administratie} (zonder {Btwaangifterekenaar.Namen(aangifte.Eerder)}: al aangegeven)" : administratie;
+        return new RapportTabel($"Btw-aangifte {aangifte.Tijdvak.Naam}", subtitel,
             [new("Rubriek", false), new("Omzet (invullen)", true), new("Btw (invullen)", true), new("Omzet precies", true), new("Btw precies", true)], rijen);
     }
 

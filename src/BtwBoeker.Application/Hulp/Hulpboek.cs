@@ -113,7 +113,7 @@ public static partial class Hulpboek
                 new("Vooruit werken mag", "Elke stap is altijd te openen. Bonnen kunt u bijvoorbeeld het hele kwartaal door toevoegen."),
             ],
             [
-                new("Een stap krijgt geen ✓.", "Er ligt dan nog werk; de tekst bij de stap zegt hoeveel. Bij Bankafschrift inlezen komt de ✓ als het afschrift tot in de laatste week van het kwartaal loopt."),
+                new("Een stap krijgt geen ✓.", "Er ligt dan nog werk; de tekst bij de stap zegt hoeveel. Bij Bankafschrift inlezen komt de ✓ als het afschrift tot in de laatste week van het kwartaal loopt. Heeft u meer bankrekeningen, dan geldt dat voor elke rekening; de app noemt welke achterloopt."),
                 new("Waar is mijn saldo?", "Onder de stappen: het saldo van de bank volgens het laatste afschrift en het resultaat van dit jaar."),
             ]),
 
@@ -129,6 +129,7 @@ public static partial class Hulpboek
             [
                 new("Het bedrag lijkt me te hoog.", "Kijk of alle bonnen erin zitten: zonder bon geen btw terug. Kijk daarna bij {Journaal} of bij kosten niet per ongeluk Geen btw is gekozen."),
                 new("Ik krijg geld terug. Klopt dat?", "Ja, dat kan. In een kwartaal met weinig verhuur en veel kosten krijgt u meer btw terug dan u moet betalen."),
+                new("Er staat: Al aangegeven.", "Van dit kwartaal heeft u al een of meer maanden aangegeven. De app laat dan alleen de rest zien, zodat u niets dubbel aangeeft."),
                 new("Wat zijn 1a, 1b en 5b?", "Zo heten de vakken bij de Belastingdienst. 1a is omzet met 21 %, 1b omzet met 9 %, 1d privégebruik, 1e omzet met 0 %, en 5b is de btw die u terugkrijgt."),
             ]),
 
@@ -137,7 +138,7 @@ public static partial class Hulpboek
             [
                 new("Een uitgave of inkomst invoeren", "Kies Nieuwe boeking. Vul in wat er op de bon staat: bedrag, waarvoor, btw en datum. Meer hoeft niet; onder Zo wordt het geboekt ziet u wat de app ervan maakt.", "NieuwePost"),
                 new("Nakijken", "Klik op een boeking om haar te openen. Een concept kunt u nog wijzigen; een geboekte niet meer."),
-                new("Boeken", "Kies {Knop.ConceptenBoeken}. Alles wat klopt wordt definitief en telt dan mee. Wat niet klopt blijft een concept, met de reden erbij.", "JournaalAllesBoeken"),
+                new("Boeken", "Kies {Knop.ConceptenBoeken}. Alles wat klopt wordt definitief en telt dan mee. Wat niet klopt blijft een concept, met de reden erbij. Heeft u een boeking open en gewijzigd, dan bewaart de app die eerst; klopt ze nog niet, dan wordt er niets geboekt en zegt de app wat er ontbreekt.", "JournaalAllesBoeken"),
                 new("Bonnen die ontbreken", "Met de knop zonder bon ziet u uitgaven waar geen bon bij zit. Open zo'n boeking en sleep de bon erin.", "FilterZonderBon"),
             ],
             [
@@ -170,11 +171,12 @@ public static partial class Hulpboek
                 new("Voeg de bonnen toe", "Sleep ze in het venster of kies Bonnen toevoegen. Veel tegelijk mag.", "BonnenToevoegen"),
                 new("Kijk of datum en bedrag kloppen", "Klik op een bon. Heeft de app een verkeerd bedrag gelezen, klik dan op een ander bedrag onder Ook op de bon, of typ het zelf. Bij een foto vult u ze zelf in."),
                 new("Hoort de bon bij een boeking?", "Een voorstel met een ✓ heeft precies hetzelfde bedrag. Kies Koppelen; de bon hangt er dan aan.", "BonKoppelen"),
-                new("Nog geen boeking?", "Kies Boeking maken van deze bon. Alles wat op de bon staat is al ingevuld; u kiest alleen nog waar het voor was.", "BonBoeken"),
+                new("Nog geen boeking?", "Kies Boeking maken van deze bon. Wat de app op de bon kon lezen is al ingevuld; u kiest alleen nog waar het voor was. Staat er geen datum, vul die dan zelf in.", "BonBoeken"),
             ],
             [
                 new("Ik heb alleen een papieren bon.", "Maak er een foto van met uw telefoon en zet die op de computer. Dat mag: een goed leesbare foto is genoeg."),
                 new("Kan ik de papieren bon weggooien?", "Dat mag als de foto volledig en goed leesbaar is en u een back-up heeft. Twijfelt u, bewaar het papier dan."),
+                new("De app vraagt of de btw klopt.", "Ze kon maar van een deel van het bedrag de btw lezen. Kijk op de bon: heeft de rest echt geen btw, bevestig dat dan met de knop. Anders kiest u zelf het tarief."),
                 new("De app leest niets van mijn bon.", "Dan is het een foto of een scan zonder tekst. Vul datum en bedrag zelf in; de rest werkt hetzelfde."),
             ]),
 

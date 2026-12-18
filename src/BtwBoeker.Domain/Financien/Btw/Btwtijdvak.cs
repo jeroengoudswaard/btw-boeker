@@ -52,12 +52,13 @@ public sealed class AangegevenTijdvak
     {
     }
 
-    public AangegevenTijdvak(AdministratieSoort administratie, Btwtijdvak tijdvak, long teBetalen, DateTime aangegevenUtc)
+    public AangegevenTijdvak(AdministratieSoort administratie, Btwtijdvak tijdvak, long teBetalen, long teBetalenEuro, DateTime aangegevenUtc)
     {
         Administratie = administratie;
         Van = tijdvak.Van;
         Soort = tijdvak.Soort;
         TeBetalen = teBetalen;
+        TeBetalenEuro = teBetalenEuro;
         AangegevenUtc = aangegevenUtc;
     }
 
@@ -68,6 +69,9 @@ public sealed class AangegevenTijdvak
 
     /// <summary>Te betalen in centen op het moment van markeren; negatief is terug te vragen.</summary>
     public long TeBetalen { get; private set; }
+
+    /// <summary>Het aangegeven bedrag in hele euro's, zoals de bank het betaalt; leeg bij een markering van vóór dit veld.</summary>
+    public long? TeBetalenEuro { get; private set; }
 
     public DateTime AangegevenUtc { get; private set; }
 

@@ -72,17 +72,24 @@ public sealed partial class BoekhoudingViewModel
 
     /// <summary>Bewaart de boeking als concept; een bon hangt er meteen aan, en dan gaat het verder met de volgende bon.</summary>
     [RelayCommand]
-    private Task BewaarBoekingAsync() => EenvoudigeBoeking is { KanBewaren: true } ? VoerUitAsync(BewaarBoekingZonderMeldingAsync, null) : Task.CompletedTask;
+    private Task BewaarBoekingAsync() => EenvoudigeBoeking is { KanBewaren: true } ? VoerUitAsync(async () =>
+    {
+        _halveRegels = [.. Boekingsregels.Where(r => r.IsGewijzigd)]; // die wachten op Ctrl+S
+        try
+        {
+            Waarschuwing = await BewaarBoekingZonderMeldingAsync();
+        }
+        finally
+        {
+            _halveRegels = [];
+        }
+    }, null) : Task.CompletedTask;
 
-    private async Task BewaarBoekingZonderMeldingAsync()
+    /// <returns>Een waarschuwing als de bon intussen is verwijderd, anders <c>null</c>.</returns>
+    private async Task<string?> BewaarBoekingZonderMeldingAsync()
     {
         var boeking = EenvoudigeBoeking!;
-        var id = await _dienst.BewaarEenvoudigAsync(Soort, boeking.Boeking);
-        if (boeking.Bon is { } bon)
-        {
-            await Bijlagedienst.KoppelAsync(Soort, bon.Id, id);
-        }
-
+        await _dienst.BewaarEenvoudigAsync(Soort, boeking.Boeking, boeking.Bon?.Id);
         EenvoudigeBoeking = null;
         await LaadAsync(null);
         Jaar = boeking.Datum!.Value.Year;
@@ -92,6 +99,9 @@ public sealed partial class BoekhoudingViewModel
         }
 
         Melding = $"✓ {boeking.Omschrijving.Trim()} is bewaard als concept. Het telt mee zodra u het boekt.";
+        return boeking.Bon is { } bon && _stand!.Bijlagen.All(b => b.Id != bon.Id)
+            ? $"{boeking.Omschrijving.Trim()} is bewaard zonder bon, want de bon is intussen verwijderd."
+            : null;
     }
 
     // ---- Bank: btw en betalingen ----------------------------------------------------------------------

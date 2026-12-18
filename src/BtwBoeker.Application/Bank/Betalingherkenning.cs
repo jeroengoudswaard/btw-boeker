@@ -30,19 +30,39 @@ public static class Betalingherkenning
 
     private static Betalingvoorstel? Rekening(BoekhoudingStand stand, Bankmutatie mutatie)
     {
-        var rol = mutatie.IsBij ? RekeningRol.Debiteuren : RekeningRol.Crediteuren;
+        // Eerst een gewone nota; daarna een creditnota: geld terug van een leverancier, of terug aan een gast.
+        return mutatie.IsBij
+            ? Open(stand, mutatie, RekeningRol.Debiteuren, isCreditnota: false) ?? Open(stand, mutatie, RekeningRol.Crediteuren, isCreditnota: true)
+            : Open(stand, mutatie, RekeningRol.Crediteuren, isCreditnota: false) ?? Open(stand, mutatie, RekeningRol.Debiteuren, isCreditnota: true);
+    }
+
+    private static Betalingvoorstel? Open(BoekhoudingStand stand, Bankmutatie mutatie, RekeningRol rol, bool isCreditnota)
+    {
         if (stand.Rekeningen.FirstOrDefault(r => r.Rol == rol && r.IsActief) is not { } tegen)
         {
             return null;
         }
 
-        // Een openstaande rekening verhoogt de schuld (credit) of de vordering (debet); een betaling doet het omgekeerde.
-        var posten = stand.Posten.Where(p => p.Soort == PostSoort.Gewoon).Select(p => (Post: p, Open: Saldo(p, tegen) * (mutatie.IsBij ? 1 : -1)))
+        // Geld dat binnenkomt sluit een debetpost, geld dat weggaat een creditpost; een betaling staat aan de andere kant.
+        var posten = Geldig(stand).Select(p => (Post: p, Open: Saldo(p, tegen) * (mutatie.IsBij ? 1 : -1)))
             .Where(x => Math.Abs(x.Open) == mutatie.Bedrag.Centen).ToList();
-        var betaald = posten.Count(x => x.Open < 0);
-        return posten.Where(x => x.Open > 0).OrderBy(x => x.Post.Datum).Skip(betaald).Where(x => IsDichtbij(x.Post.Datum, mutatie))
+        var betaald = posten.Count(x => x.Open < 0 && IsBetaling(x.Post));
+        return posten.Where(x => x.Open > 0 && !(isCreditnota ? IsBetaling(x.Post) : IsGeldboeking(x.Post))).OrderBy(x => x.Post.Datum).Skip(betaald).Where(x => IsDichtbij(x.Post.Datum, mutatie))
             .Select(x => new Betalingvoorstel(x.Post.Omschrijving, x.Post.Datum, tegen)).FirstOrDefault();
     }
+
+    /// <summary>Gewone posten die niet zijn teruggedraaid.</summary>
+    private static IEnumerable<Journaalpost> Geldig(BoekhoudingStand stand)
+    {
+        var teruggedraaid = stand.Posten.Select(p => p.TegenboekingVan).OfType<Guid>().ToHashSet();
+        return stand.Posten.Where(p => p.Soort == PostSoort.Gewoon && !teruggedraaid.Contains(p.Id));
+    }
+
+    /// <summary>Een betaling loopt via bank of kas, of verschuift alleen geld; een nota heeft kosten, opbrengsten of btw.</summary>
+    private static bool IsBetaling(Journaalpost post) =>
+        IsGeldboeking(post) || post.Regels.All(r => r.Rekening.Soort == RekeningSoort.Balans && !r.Btw.HeeftBtw);
+
+    private static bool IsGeldboeking(Journaalpost post) => post.Dagboek.Soort is DagboekSoort.Bank or DagboekSoort.Kas;
 
     /// <summary>De betaling aan (of teruggave van) de Belastingdienst van een aangegeven tijdvak.</summary>
     private static Betalingvoorstel? Btw(BoekhoudingStand stand, Bankmutatie mutatie)
@@ -53,8 +73,8 @@ public static class Betalingherkenning
         }
 
         var gezocht = mutatie.IsBij ? -mutatie.Bedrag.Centen : mutatie.Bedrag.Centen;
-        var betaald = stand.Posten.Count(p => p.Regels.All(r => !r.Btw.HeeftBtw) && Saldo(p, tegen) == gezocht);
-        return stand.AangegevenTijdvakken.Where(a => Btwaangifterekenaar.Bereken(stand, a.Tijdvak).TeBetalenEuro * 100 == gezocht)
+        var betaald = Geldig(stand).Count(p => p.Regels.All(r => !r.Btw.HeeftBtw) && Saldo(p, tegen) == gezocht);
+        return stand.AangegevenTijdvakken.Where(a => (a.TeBetalenEuro ?? Btwaangifterekenaar.Bereken(stand, a.Tijdvak).TeBetalenEuro) * 100 == gezocht)
             .OrderBy(a => a.Van).Skip(betaald).Where(a => IsDichtbij(a.Tijdvak.Tot, mutatie))
             .Select(a => new Betalingvoorstel($"btw {a.Tijdvak.Naam}", a.Tijdvak.Tot, tegen)).FirstOrDefault();
     }

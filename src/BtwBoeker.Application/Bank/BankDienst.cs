@@ -181,7 +181,7 @@ public sealed class BankDienst(IDatabaseSessie sessie, TimeProvider tijd)
     {
         await new BoekhoudingDienst(sessie, tijd).ZorgVoorRekeningenAsync(administratie, [RekeningRol.Prive], annulering).ConfigureAwait(false);
         var stand = await Repository.LaadAsync(administratie, annulering).ConfigureAwait(false);
-        return await WijsToeAsync(administratie, mutatieId, stand.Rekeningen.Single(r => r.Rol == RekeningRol.Prive).Id, null, annulering: annulering).ConfigureAwait(false);
+        return await WijsToeAsync(administratie, mutatieId, stand.Rekeningen.First(r => r.Rol == RekeningRol.Prive && r.IsActief).Id, null, annulering: annulering).ConfigureAwait(false);
     }
 
     /// <summary>Besluit 52: boekt alle conceptposten, ook die niet van de bank komen, op datum. Wat niet klopt blijft concept.</summary>

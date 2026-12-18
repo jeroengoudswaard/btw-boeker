@@ -1,6 +1,7 @@
 using System.Globalization;
 using BtwBoeker.Application.Bank;
 using BtwBoeker.Application.Boekhouding;
+using BtwBoeker.Domain.Financien.Boekhouding;
 using BtwBoeker.Domain.Financien.Btw;
 
 namespace BtwBoeker.Application.Inrichting;
@@ -35,7 +36,12 @@ public sealed record Stappenplan(Btwtijdvak Tijdvak, bool IsLopend, IReadOnlyLis
         var tijdvak = open.Count > 0 ? open[0] : Btwtijdvak.Rond(vandaag, soort);
         var loopt = tijdvak.Tot >= vandaag;
 
-        var ingelezen = stand.Bankafschriften.Count > 0 ? stand.Bankafschriften.Max(a => a.Datum) : (DateOnly?)null;
+        // Elke bankrekening die nog in gebruik is moet bij zijn: de laatste bepaalt hoe ver u bent.
+        var banken = stand.Dagboeken.Where(d => d.Soort == DagboekSoort.Bank && d.Rekening?.IsActief != false)
+            .Select(d => (d.Naam, Datum: stand.Bankafschriften.Where(a => ReferenceEquals(a.Dagboek, d) || (d.Id != 0 && a.Dagboek.Id == d.Id)).Max(a => (DateOnly?)a.Datum))).ToList();
+        var nodig = tijdvak.Tot.AddDays(-SpelingInDagen);
+        var achter = banken.Where(b => b.Datum is null || b.Datum < nodig).ToList();
+        var ingelezen = banken.Min(b => b.Datum);
         var indelen = stand.Bankmutaties.Count(m => m.Boekdatum <= tijdvak.Tot && Bankoverzicht.Status(stand, m) == MutatieStatus.TeVerwerken);
         var bonnen = stand.Bijlagen.Count(b => b.IsInPostvak);
         var concepten = stand.Posten.Count(p => !p.IsGeboekt && p.Datum <= tijdvak.Tot);
@@ -46,10 +52,12 @@ public sealed record Stappenplan(Btwtijdvak Tijdvak, bool IsLopend, IReadOnlyLis
         List<Stap> stappen =
         [
             new(Stapsoort.Bankafschrift, 1, "Bankafschrift inlezen",
-                ingelezen is { } datum
-                    ? $"Ingelezen tot en met {Datum(datum)}."
-                    : "Download uw afschrift bij de bank en lees het hier in. Dat scheelt het meeste typwerk.",
-                ingelezen is { } d && d >= tijdvak.Tot.AddDays(-SpelingInDagen), "Inlezen…"),
+                ingelezen is not { } datum
+                    ? "Download uw afschrift bij de bank en lees het hier in. Dat scheelt het meeste typwerk."
+                    : banken.Count > 1 && achter.Count > 0 && !loopt
+                        ? $"Loopt achter: {string.Join(", ", achter.Select(b => b.Datum is { } tot ? $"{b.Naam} (tot en met {Datum(tot)})" : $"{b.Naam} (nog niets ingelezen)"))}."
+                        : $"Ingelezen tot en met {Datum(datum)}.",
+                banken.Count > 0 && achter.Count == 0, "Inlezen…"),
             new(Stapsoort.Indelen, 2, "Banktransacties indelen",
                 indelen == 0 ? "Elke transactie heeft een plek." : Aantal(indelen, "transactie wacht.", "transacties wachten.") + " Kies waar het voor was en of er btw op zit.",
                 indelen == 0, "Indelen"),

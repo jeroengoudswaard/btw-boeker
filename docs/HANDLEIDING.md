@@ -89,7 +89,7 @@ Start laat zien wat u nu moet doen. De vijf stappen zijn elk kwartaal hetzelfde;
 1. **Volg de stap met de knop.** Bent u klaar met een stap, ga dan terug naar Start. De stap heeft dan een ✓ en de volgende is aan de beurt.
 2. **Vooruit werken mag.** Elke stap is altijd te openen. Bonnen kunt u bijvoorbeeld het hele kwartaal door toevoegen.
 
-**Een stap krijgt geen ✓.** Er ligt dan nog werk; de tekst bij de stap zegt hoeveel. Bij Bankafschrift inlezen komt de ✓ als het afschrift tot in de laatste week van het kwartaal loopt.
+**Een stap krijgt geen ✓.** Er ligt dan nog werk; de tekst bij de stap zegt hoeveel. Bij Bankafschrift inlezen komt de ✓ als het afschrift tot in de laatste week van het kwartaal loopt. Heeft u meer bankrekeningen, dan geldt dat voor elke rekening; de app noemt welke achterloopt.
 
 **Waar is mijn saldo?** Onder de stappen: het saldo van de bank volgens het laatste afschrift en het resultaat van dit jaar.
 
@@ -107,6 +107,8 @@ Hier staat wat u aangeeft en betaalt. U neemt de bedragen over in Mijn Belasting
 
 **Ik krijg geld terug. Klopt dat?** Ja, dat kan. In een kwartaal met weinig verhuur en veel kosten krijgt u meer btw terug dan u moet betalen.
 
+**Er staat: Al aangegeven.** Van dit kwartaal heeft u al een of meer maanden aangegeven. De app laat dan alleen de rest zien, zodat u niets dubbel aangeeft.
+
 **Wat zijn 1a, 1b en 5b?** Zo heten de vakken bij de Belastingdienst. 1a is omzet met 21 %, 1b omzet met 9 %, 1d privégebruik, 1e omzet met 0 %, en 5b is de btw die u terugkrijgt.
 
 ## Alle boekingen
@@ -115,7 +117,7 @@ Alle boekingen van het jaar. Hier voert u in wat niet van de bank komt, kijkt u 
 
 1. **Een uitgave of inkomst invoeren.** Kies Nieuwe boeking. Vul in wat er op de bon staat: bedrag, waarvoor, btw en datum. Meer hoeft niet; onder Zo wordt het geboekt ziet u wat de app ervan maakt.
 2. **Nakijken.** Klik op een boeking om haar te openen. Een concept kunt u nog wijzigen; een geboekte niet meer.
-3. **Boeken.** Kies Concepten boeken. Alles wat klopt wordt definitief en telt dan mee. Wat niet klopt blijft een concept, met de reden erbij.
+3. **Boeken.** Kies Concepten boeken. Alles wat klopt wordt definitief en telt dan mee. Wat niet klopt blijft een concept, met de reden erbij. Heeft u een boeking open en gewijzigd, dan bewaart de app die eerst; klopt ze nog niet, dan wordt er niets geboekt en zegt de app wat er ontbreekt.
 4. **Bonnen die ontbreken.** Met de knop zonder bon ziet u uitgaven waar geen bon bij zit. Open zo'n boeking en sleep de bon erin.
 
 **Ik heb een fout geboekt.** Open de boeking en kies Terugdraaien. De app maakt een boeking die precies het omgekeerde doet. Voer haar daarna opnieuw in, maar dan goed.
@@ -152,11 +154,13 @@ Sleep hier al uw bonnen en nota's neer: PDF, foto of scan. De app leest datum, b
 1. **Voeg de bonnen toe.** Sleep ze in het venster of kies Bonnen toevoegen. Veel tegelijk mag.
 2. **Kijk of datum en bedrag kloppen.** Klik op een bon. Heeft de app een verkeerd bedrag gelezen, klik dan op een ander bedrag onder Ook op de bon, of typ het zelf. Bij een foto vult u ze zelf in.
 3. **Hoort de bon bij een boeking?.** Een voorstel met een ✓ heeft precies hetzelfde bedrag. Kies Koppelen; de bon hangt er dan aan.
-4. **Nog geen boeking?.** Kies Boeking maken van deze bon. Alles wat op de bon staat is al ingevuld; u kiest alleen nog waar het voor was.
+4. **Nog geen boeking?.** Kies Boeking maken van deze bon. Wat de app op de bon kon lezen is al ingevuld; u kiest alleen nog waar het voor was. Staat er geen datum, vul die dan zelf in.
 
 **Ik heb alleen een papieren bon.** Maak er een foto van met uw telefoon en zet die op de computer. Dat mag: een goed leesbare foto is genoeg.
 
 **Kan ik de papieren bon weggooien?** Dat mag als de foto volledig en goed leesbaar is en u een back-up heeft. Twijfelt u, bewaar het papier dan.
+
+**De app vraagt of de btw klopt.** Ze kon maar van een deel van het bedrag de btw lezen. Kijk op de bon: heeft de rest echt geen btw, bevestig dat dan met de knop. Anders kiest u zelf het tarief.
 
 **De app leest niets van mijn bon.** Dan is het een foto of een scan zonder tekst. Vul datum en bedrag zelf in; de rest werkt hetzelfde.
 

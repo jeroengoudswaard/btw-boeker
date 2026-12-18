@@ -75,9 +75,10 @@ public sealed partial class PostRegelEditor : ObservableObject
     public IReadOnlyList<BtwKeuze> Btwkeuzes => Keuzes(GekozenRekening);
 
     /// <summary>Het ingevoerde bedrag, aan de kant waar het staat.</summary>
-    private Bedrag Ingevoerd => Lees(Debettekst) ?? Lees(Credittekst) ?? Bedrag.Nul;
+    private Bedrag Ingevoerd => Lees(IsDebet ? Debettekst : Credittekst) ?? Bedrag.Nul;
 
-    private bool IsDebet => !string.IsNullOrWhiteSpace(Debettekst);
+    /// <summary>Een nul telt niet als ingevuld.</summary>
+    private bool IsDebet => Lees(Debettekst) is { Centen: > 0 };
 
     /// <summary>Een regel waarbij de app een btw-regel maakt (niet een regel op de btw-rekening zelf, niet 0 %).</summary>
     public bool IsBtwRegel => GekozenBtw.Code.HeeftBtw && GekozenBtw.Code.Percentage > 0 && !IsOpBtwrekening;
@@ -325,6 +326,27 @@ public sealed partial class PostEditor : ObservableObject
     internal PostInvoer Invoer => new(
         Id, GekozenDagboek!.Id, DateOnly.FromDateTime(Datum!.Value), Omschrijving.Trim(),
         [.. Regels.Where(r => !r.IsLeeg).SelectMany(r => r.NaarInvoer())]);
+
+    /// <summary>Neemt over wat in een eerdere editor van dezelfde boeking is ingevuld, met de rekeningen van deze editor.</summary>
+    internal void NeemOver(PostEditor eerder)
+    {
+        GekozenDagboek = Dagboeken.FirstOrDefault(d => d.Id == eerder.GekozenDagboek?.Id) ?? GekozenDagboek;
+        Datum = eerder.Datum;
+        Omschrijving = eerder.Omschrijving;
+        foreach (var regel in Regels.ToList())
+        {
+            Regels.Remove(regel); // niet Clear: alleen Remove meldt welke regels verdwijnen
+        }
+
+        foreach (var oud in eerder.Regels)
+        {
+            var regel = new PostRegelEditor { Rekeningen = Rekeningen, GekozenRekening = Rekeningen.FirstOrDefault(r => r.Id == oud.GekozenRekening?.Id) };
+            regel.GekozenBtw = regel.Btwkeuzes.FirstOrDefault(k => k.Tekst == oud.GekozenBtw.Tekst) ?? BtwKeuze.Geen;
+            (regel.Omschrijving, regel.Debettekst, regel.Credittekst) = (oud.Omschrijving, oud.Debettekst, oud.Credittekst);
+            (regel.Btwtekst, regel.IsBtwAanpassen) = (oud.Btwtekst, oud.IsBtwAanpassen);
+            Regels.Add(regel);
+        }
+    }
 
     /// <summary>De naam van een btw-rekening die nog moet worden aangewezen, zoals "Voorbelasting" (besluit 50).</summary>
     public string? OntbrekendeBtwrekening => Regels.Select(r => r.OntbrekendeRol).FirstOrDefault(r => r is not null);

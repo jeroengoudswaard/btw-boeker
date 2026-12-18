@@ -134,6 +134,25 @@ public sealed class MigratieTests : IDisposable
         Assert.False(await KolomBestaatAsync(nieuw, "Administraties", "Accentkleur"));
     }
 
+    /// <summary>Een aangifte die al was gemarkeerd blijft staan; het bedrag in hele euro's is dan nog niet bekend.</summary>
+    [Fact]
+    public async Task Een_gemarkeerde_aangifte_blijft_bij_het_toevoegen_van_het_bedrag_in_euros()
+    {
+        await using (var oud = Context())
+        {
+            await oud.GetService<IMigrator>().MigrateAsync("20261215073551_BtwAangifte");
+            await oud.Database.ExecuteSqlRawAsync(
+                "INSERT INTO AangegevenTijdvakken (Administratie, Van, Soort, TeBetalen, AangegevenUtc) VALUES (1, '2026-10-01', 3, 2109, '2027-01-10 10:00:00')");
+        }
+
+        await using var nieuw = Context();
+        await nieuw.Database.MigrateAsync();
+
+        var aangifte = await nieuw.AangegevenTijdvakken.SingleAsync();
+        Assert.Equal((2109, null), (aangifte.TeBetalen, aangifte.TeBetalenEuro));
+        Assert.Equal("4e kwartaal 2026", aangifte.Tijdvak.Naam);
+    }
+
     private static async Task<bool> KolomBestaatAsync(BtwBoekerDbContext context, string tabel, string kolom)
     {
         var verbinding = context.Database.GetDbConnection();

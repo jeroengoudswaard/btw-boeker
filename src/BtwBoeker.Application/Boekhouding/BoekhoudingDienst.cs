@@ -228,6 +228,13 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
                     RekeningRol.Prive => (650, "Privé"),
                     _ => throw new ArgumentOutOfRangeException(nameof(rollen), rol, "Voor deze rol maakt de app geen rekening."),
                 };
+                // Een rol hoort bij één rekening, dus een inactieve voorganger geeft hem af. Niet bij btw: daar bepaalt de rol ook
+                // voor oude boekingen wat een btw-bedrag is.
+                foreach (var inactief in stand.Rekeningen.Where(r => r.Rol == rol && rol is not (RekeningRol.TeBetalenBtw or RekeningRol.Voorbelasting)))
+                {
+                    inactief.WijzigRol(RekeningRol.Geen);
+                }
+
                 if (stand.Rekeningen.FirstOrDefault(r => r.IsActief && r.Soort == RekeningSoort.Balans && r.Rol == RekeningRol.Geen
                         && string.Equals(r.Naam, naam, StringComparison.OrdinalIgnoreCase)) is { } bestaand)
                 {
@@ -250,12 +257,22 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
     /// Besluit 52: bewaart een boeking in gewone woorden als concept en geeft het Id. De rekeningen die ervoor nodig zijn (btw,
     /// debiteuren, crediteuren) komen er vanzelf bij als ze nog ontbreken.
     /// </summary>
-    public async Task<Guid> BewaarEenvoudigAsync(AdministratieSoort administratie, EenvoudigeBoeking boeking, CancellationToken annulering = default)
+    /// <param name="administratie">De administratie.</param>
+    /// <param name="boeking">De boeking in gewone woorden.</param>
+    /// <param name="bijlageId">De bon bij deze boeking; die wordt in dezelfde opslag gekoppeld. Is hij weg, dan komt er een boeking zonder bon.</param>
+    /// <param name="annulering">Annulering.</param>
+    public async Task<Guid> BewaarEenvoudigAsync(AdministratieSoort administratie, EenvoudigeBoeking boeking, Guid? bijlageId = null, CancellationToken annulering = default)
     {
         ArgumentNullException.ThrowIfNull(boeking);
         await ZorgVoorRekeningenAsync(administratie, boeking.Rollen, annulering).ConfigureAwait(false);
-        var stand = await LaadAsync(administratie, annulering).ConfigureAwait(false);
-        return await BewaarConceptAsync(administratie, boeking.Maak(stand), annulering).ConfigureAwait(false);
+        return await Repository.PasToeAsync(administratie, stand =>
+        {
+            var (post, _) = MaakOfWijzig(stand, administratie, boeking.Maak(stand));
+            stand.Bijlagen.FirstOrDefault(b => b.Id == bijlageId)?.KoppelAan(post.Id);
+            var wijziging = new BoekhoudingWijziging<Guid>(post.Id);
+            wijziging.Toevoegen.Add(post);
+            return wijziging;
+        }, annulering).ConfigureAwait(false);
     }
 
     /// <summary>Besluit 51: onthoudt dat de gebruiker de btw van dit tijdvak heeft aangegeven, met het bedrag van nu.</summary>
@@ -270,7 +287,8 @@ public sealed class BoekhoudingDienst(IDatabaseSessie sessie, TimeProvider tijd)
 
             var wijziging = new BoekhoudingWijziging<bool>(true);
             wijziging.Verwijderen.AddRange(stand.AangegevenTijdvakken.Where(a => a.Tijdvak == tijdvak));
-            wijziging.Toevoegen.Add(new Domain.Financien.Btw.AangegevenTijdvak(administratie, tijdvak, Btwaangifterekenaar.Bereken(stand, tijdvak).TeBetalen, NuUtc));
+            var aangifte = Btwaangifterekenaar.Bereken(stand, tijdvak);
+            wijziging.Toevoegen.Add(new Domain.Financien.Btw.AangegevenTijdvak(administratie, tijdvak, aangifte.TeBetalen, aangifte.TeBetalenEuro, NuUtc));
             return wijziging;
         }, annulering);
 

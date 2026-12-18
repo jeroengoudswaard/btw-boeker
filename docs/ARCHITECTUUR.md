@@ -272,12 +272,13 @@ CAMT.053 (.001.02/.001.08) ──► Camt053Lezer (pure functie) ──► CamtB
 
 - `Btwtijdvak` en `Btwtijdvaksoort` (Domain): begin, einde, uiterste datum en naam van een maand of kwartaal. `Administratie.Btwtijdvaksoort` (standaard kwartaal); `AangegevenTijdvak` bewaart de aangegeven bedragen. Migratie `BtwAangifte` voegt één kolom en één tabel toe.
 - `Btwaangifterekenaar` (Application): `Bereken(stand, tijdvak)` telt geboekte regels per vak (1a, 1b, 1d, 1e, 5b), in centen en in hele euro's. `OpenTijdvakken` begint bij de eerste btw, ook als die nog een concept is.
+- Overlappende tijdvakken (besluit 59): `Btwaangifte.Eerder` zijn de aangegeven maanden binnen een kwartaal; hun regels tellen niet mee in het kwartaal. `IsGedekt` zegt dat een tijdvak al helemaal is aangegeven. `AangegevenTijdvak.TeBetalenEuro` (migratie `AangegevenBedrag`, leeg bij oudere aangiften) is het bedrag waarmee `Betalingherkenning` de btw-betaling zoekt.
 - App: `BtwAangifteViewModel` en `BtwAangifteView`, onderdeel `Boekhouding.Btw`. Afdrukken en exporteren via `Rapporten.BtwAangifte`.
 - `Journaalpost.IsBtwcodeNodig`: een regel op een btw-rekening heeft alleen een code nodig als de boeking een grondslag heeft. Zo zijn de btw-betaling en de jaarafsluiting te boeken (fout uit fase B1).
 
 ## Eenvoudig boeken (besluiten 52 en 53)
 
-- `EenvoudigeBoeking` (Application) is de invoer in gewone woorden; `Rollen` zegt welke bijzondere rekeningen nodig zijn en `Maak` geeft de journaalregels. `BoekhoudingDienst.BewaarEenvoudigAsync` maakt ontbrekende rekeningen aan en bewaart een concept. `Inhouding` is wat een verhuurorganisatie van de huur afhaalt.
+- `EenvoudigeBoeking` (Application) is de invoer in gewone woorden; `Rollen` zegt welke bijzondere rekeningen nodig zijn en `Maak` geeft de journaalregels. `BoekhoudingDienst.BewaarEenvoudigAsync` maakt ontbrekende rekeningen aan en bewaart een concept, met de bon erbij als die er is, in één opslag. `Inhouding` is wat een verhuurorganisatie van de huur afhaalt.
 - `Btwgewoonte` geeft het tarief van de laatste boeking op een rekening. `Betalingherkenning` zoekt bij een banktransactie de openstaande nota of de aangegeven btw.
 - `Stappenplan` (Application) bepaalt de vijf stappen van Start uit de stand van de boekhouding; er wordt niets over de voortgang opgeslagen.
 - `BonHerkenning.Btwbedragen` leest de btw per tarief uit de tekst van een PDF.

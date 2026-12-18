@@ -64,6 +64,33 @@ public sealed class BtwAangiftePaginaTests : IDisposable
         Assert.Empty(btw.Controlepunten);
     }
 
+    /// <summary>Besluit 59: na het wisselen van maand naar kwartaal zegt de pagina wat al is gedaan.</summary>
+    [Fact]
+    public async Task Na_het_wisselen_naar_kwartaal_staat_er_wat_al_is_aangegeven()
+    {
+        var vm = await OpenAsync(); // omzet in november
+        await BoekOmzetAsync(new DateOnly(2026, 12, 1), boeken: true);
+        Btwtijdvak Maand(int maand) => Btwtijdvak.Rond(new DateOnly(2026, maand, 1), Btwtijdvaksoort.Maand);
+        await Dienst.MarkeerAangegevenAsync(Adm, Maand(10));
+        await Dienst.MarkeerAangegevenAsync(Adm, Maand(11));
+        await vm.VernieuwCommand.ExecuteAsync(null);
+        var btw = vm.Btw;
+
+        Assert.Equal("4e kwartaal 2026", btw.GekozenTijdvak!.ToString());
+        Assert.Equal("€ 21", btw.Totaaltekst); // alleen december
+        Assert.Equal("Al aangegeven: oktober 2026 en november 2026. Hieronder staat alleen de rest.", btw.Eerdertekst);
+        Assert.Contains("zonder oktober 2026 en november 2026: al aangegeven", btw.Tabel!.Subtitel, StringComparison.Ordinal);
+        Assert.True(btw.KanMarkeren);
+
+        await Dienst.MarkeerAangegevenAsync(Adm, Maand(12));
+        await vm.VernieuwCommand.ExecuteAsync(null);
+        btw.GekozenTijdvak = btw.Tijdvakken.Single(t => t.Tijdvak.Naam == "4e kwartaal 2026");
+        Assert.True(btw.GekozenTijdvak.IsAangegeven);
+        Assert.Equal("✓ Aangegeven: oktober 2026, november 2026 en december 2026.", btw.Termijntekst);
+        Assert.Null(btw.Eerdertekst);
+        Assert.Equal((false, false), (btw.KanMarkeren, btw.KanHeropenen)); // per maand aangegeven, dus daar ook terug te draaien
+    }
+
     [Fact]
     public async Task Wat_nog_niet_meetelt_staat_bij_stap_een_met_een_knop_erheen()
     {

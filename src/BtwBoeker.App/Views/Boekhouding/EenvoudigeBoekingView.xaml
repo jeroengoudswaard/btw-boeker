@@ -39,6 +39,9 @@
                       AutomationProperties.AutomationId="BoekingBtw" />
             <TextBlock Text="{Binding Btwuitleg}" Style="{StaticResource Toelichting}" TextWrapping="Wrap" Margin="0,4,0,0" AutomationProperties.AutomationId="BoekingBtwuitleg"
                        Visibility="{Binding Btwuitleg, Converter={StaticResource NietNullNaarZichtbaar}}" />
+            <Button Content="Klopt, de rest heeft geen btw" HorizontalAlignment="Left" Margin="0,4,0,0" Command="{Binding BtwBevestigenCommand}"
+                    Visibility="{Binding IsBtwTeBevestigen, Converter={StaticResource BoolNaarZichtbaar}}"
+                    ToolTip="Alleen als op de bon echt iets zonder btw staat. Kies anders hierboven zelf de btw." AutomationProperties.AutomationId="BoekingBtwBevestigen" />
 
             <Label Content="{Binding Datumlabel}" Target="{Binding ElementName=Datumveld}" Padding="0,12,0,4" />
             <DatePicker x:Name="Datumveld" SelectedDate="{Binding Datum}" Width="160" HorizontalAlignment="Left"

@@ -151,6 +151,60 @@ public sealed class BtwAangifteTests
         Assert.False(Bereken().IsAangegeven);
     }
 
+    private static Btwtijdvak Maand(int maand) => Btwtijdvak.Rond(new DateOnly(2026, maand, 1), Btwtijdvaksoort.Maand);
+
+    /// <summary>Besluit 59: van maand naar kwartaal; wat per maand al is aangegeven telt in het kwartaal niet nog eens mee.</summary>
+    [Fact]
+    public async Task Een_deels_aangegeven_kwartaal_toont_alleen_het_restant()
+    {
+        Omzet(new DateOnly(2026, 10, 5), 10000, 2100, 21);
+        Omzet(new DateOnly(2026, 11, 5), 20000, 4200, 21);
+        Omzet(new DateOnly(2026, 12, 5), 30000, 6300, 21);
+        await _dienst.MarkeerAangegevenAsync(Adm, Maand(10));
+        await _dienst.MarkeerAangegevenAsync(Adm, Maand(11));
+
+        var aangifte = Bereken();
+        Assert.Equal(6300, aangifte.TeBetalen);
+        Assert.Equal(30000, aangifte.Rubrieken[0].Omzet);
+        Assert.Equal([Maand(10), Maand(11)], aangifte.Eerder);
+        Assert.False(aangifte.IsAangegeven);
+        Assert.Equal(0, aangifte.Nagekomen);
+
+        Kosten(new DateOnly(2026, 10, 20), 1000, 210); // in een maand die al is aangegeven
+        Assert.Equal((6300, -210), (Bereken().TeBetalen, Bereken().Nagekomen));
+
+        await _dienst.MarkeerAangegevenAsync(Adm, Q4);
+        Assert.True(Bereken().IsAangegeven);
+        Assert.Equal((6300, -210), (Bereken().TeBetalen, Bereken().Nagekomen));
+    }
+
+    [Fact]
+    public async Task Een_kwartaal_waarvan_elke_maand_is_aangegeven_is_klaar()
+    {
+        Omzet(new DateOnly(2026, 10, 5), 10000, 2100, 21);
+        foreach (var maand in new[] { 10, 11, 12 })
+        {
+            await _dienst.MarkeerAangegevenAsync(Adm, Maand(maand));
+        }
+
+        Assert.True(Bereken().IsAangegeven);
+        Assert.Equal((2100, 0), (Bereken().TeBetalen, Bereken().Nagekomen));
+
+        Kosten(new DateOnly(2026, 12, 2), 1000, 210);
+        Assert.Equal(-210, Bereken().Nagekomen);
+    }
+
+    [Fact]
+    public async Task Een_maand_in_een_aangegeven_kwartaal_is_ook_aangegeven()
+    {
+        Omzet(new DateOnly(2026, 10, 5), 10000, 2100, 21);
+        await _dienst.MarkeerAangegevenAsync(Adm, Q4);
+
+        Assert.True(Bereken(Maand(10)).IsAangegeven);
+        Assert.Equal([Q4], Bereken(Maand(10)).Eerder);
+        Assert.Equal((2100, 0), (Bereken(Maand(10)).TeBetalen, Bereken(Maand(10)).Nagekomen));
+    }
+
     [Fact]
     public async Task Een_tijdvak_dat_nog_loopt_kan_niet_worden_aangegeven() =>
         await Assert.ThrowsAsync<InvalidOperationException>(() => _dienst.MarkeerAangegevenAsync(Adm, Btwtijdvak.Rond(new DateOnly(2027, 1, 10), Btwtijdvaksoort.Kwartaal)));

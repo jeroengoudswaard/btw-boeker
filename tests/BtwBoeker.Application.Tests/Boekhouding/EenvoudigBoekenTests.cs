@@ -173,6 +173,106 @@ public sealed class EenvoudigBoekenTests
         Assert.Null(Betalingherkenning.Bepaal(_data.Stand, Mutatie(2100, false, new DateOnly(2027, 1, 20), "z"))); // al betaald
     }
 
+    /// <summary>Bij een paar cent is de btw € 0,00; zo'n transactie mag een hele import niet tegenhouden.</summary>
+    [Fact]
+    public async Task Een_transactie_van_een_paar_cent_krijgt_geen_lege_btwregel()
+    {
+        await _dienst.ZorgVoorRekeningenAsync(Adm, [RekeningRol.Voorbelasting]);
+
+        await _bank.WijsToeAsync(Adm, Mutatie(2, bij: false).Id, _data.Energie.Id, null, btwPercentage: 21);
+
+        Assert.Equal("Bank -2 | Energie 2", Toon(_data.Posten.Single()));
+        Assert.Empty(_data.Posten.Single().Controleer());
+    }
+
+    [Fact]
+    public async Task Prive_werkt_ook_als_de_oude_priverekening_inactief_is()
+    {
+        var oud = _data.Rekening(650, "Privé", RekeningSoort.Balans, null, RekeningRol.Prive);
+        oud.Deactiveer();
+
+        await _bank.WijsToeAanPriveAsync(Adm, Mutatie(2500, bij: false).Id);
+        await _bank.WijsToeAanPriveAsync(Adm, Mutatie(1500, bij: false, sleutel: "b").Id);
+
+        var nieuw = _data.Rekeningen.Single(r => r.Rol == RekeningRol.Prive); // een rol hoort bij één rekening
+        Assert.True(nieuw.IsActief);
+        Assert.NotSame(oud, nieuw);
+        Assert.All(_data.Posten, p => Assert.Contains(p.Regels, r => ReferenceEquals(r.Rekening, nieuw)));
+    }
+
+    private async Task<Journaalpost> GeboekteNotaAsync(long centen, string omschrijving, bool uitgave = true)
+    {
+        var post = await BewaarAsync(new(uitgave, Datum, centen, uitgave ? _data.Energie.Id : _data.Huur.Id, [Btwdeel.Van(centen, 21)], Betaalwijze.Bank, omschrijving));
+        await _bank.BoekAllesAsync(Adm);
+        return post;
+    }
+
+    /// <summary>Een teruggedraaide nota wacht niet meer op een betaling.</summary>
+    [Fact]
+    public async Task Een_teruggedraaide_nota_wordt_niet_voorgesteld()
+    {
+        var fout = await GeboekteNotaAsync(12100, "Fout ingevoerd");
+        await _dienst.TegenboekAsync(Adm, fout.Id, Datum);
+        Assert.Null(Betalingherkenning.Bepaal(_data.Stand, Mutatie(12100, bij: false)));
+
+        await GeboekteNotaAsync(12100, "Goed ingevoerd");
+        Assert.Equal("Goed ingevoerd", Betalingherkenning.Bepaal(_data.Stand, Mutatie(12100, bij: false, sleutel: "b"))!.Omschrijving);
+    }
+
+    /// <summary>Is de betaling teruggedraaid, dan staat de nota weer open.</summary>
+    [Fact]
+    public async Task Een_teruggedraaide_betaling_telt_niet_als_betaald()
+    {
+        await GeboekteNotaAsync(12100, "Energie");
+        var crediteuren = _data.Rekeningen.Single(r => r.Rol == RekeningRol.Crediteuren);
+        var betaling = await _bank.WijsToeAsync(Adm, Mutatie(12100, bij: false).Id, crediteuren.Id, null);
+        await _bank.BoekAllesAsync(Adm);
+        Assert.Null(Betalingherkenning.Bepaal(_data.Stand, Mutatie(12100, bij: false, sleutel: "b")));
+
+        await _dienst.TegenboekAsync(Adm, betaling, Datum);
+
+        Assert.Equal("Energie", Betalingherkenning.Bepaal(_data.Stand, Mutatie(12100, bij: false, sleutel: "c"))!.Omschrijving);
+    }
+
+    /// <summary>Geld terug van een leverancier: de creditnota staat debet op Crediteuren.</summary>
+    [Fact]
+    public async Task Geld_terug_op_een_creditnota_wordt_herkend_en_verbergt_geen_open_nota()
+    {
+        await GeboekteNotaAsync(1210, "Nota");
+        await GeboekteNotaAsync(-1210, "Creditnota");
+        var terug = Mutatie(1210, bij: true);
+
+        var voorstel = Betalingherkenning.Bepaal(_data.Stand, terug)!;
+        Assert.Equal(("Creditnota", RekeningRol.Crediteuren), (voorstel.Omschrijving, voorstel.Tegenrekening.Rol));
+        Assert.Equal("Nota", Betalingherkenning.Bepaal(_data.Stand, Mutatie(1210, bij: false, sleutel: "b"))!.Omschrijving);
+
+        await _bank.WijsToeAsync(Adm, terug.Id, voorstel.Tegenrekening.Id, null);
+        Assert.Null(Betalingherkenning.Bepaal(_data.Stand, Mutatie(1210, bij: true, sleutel: "c"))); // al ontvangen
+        Assert.Equal("Nota", Betalingherkenning.Bepaal(_data.Stand, Mutatie(1210, bij: false, sleutel: "d"))!.Omschrijving);
+    }
+
+    [Fact]
+    public async Task Een_terugbetaling_aan_een_gast_wordt_herkend()
+    {
+        await GeboekteNotaAsync(-12100, "Huur terug", uitgave: false);
+
+        var voorstel = Betalingherkenning.Bepaal(_data.Stand, Mutatie(12100, bij: false))!;
+
+        Assert.Equal(("Huur terug", RekeningRol.Debiteuren), (voorstel.Omschrijving, voorstel.Tegenrekening.Rol));
+    }
+
+    /// <summary>De bank betaalt wat is aangegeven, ook als er daarna nog btw bij kwam.</summary>
+    [Fact]
+    public async Task De_btw_betaling_wordt_herkend_aan_het_aangegeven_bedrag()
+    {
+        await GeboekteNotaAsync(12150, "Verhuur", uitgave: false);
+        await _dienst.MarkeerAangegevenAsync(Adm, Btwtijdvak.Rond(Datum, Btwtijdvaksoort.Kwartaal));
+        await GeboekteNotaAsync(1210, "Late bon");
+
+        Assert.Equal("btw 4e kwartaal 2026", Betalingherkenning.Bepaal(_data.Stand, Mutatie(2100, bij: false, new DateOnly(2027, 1, 15)))?.Omschrijving);
+        Assert.Null(Betalingherkenning.Bepaal(_data.Stand, Mutatie(1800, bij: false, new DateOnly(2027, 1, 15), "b")));
+    }
+
     [Fact]
     public async Task Alles_boeken_boekt_bank_en_gewone_concepten_en_meldt_wat_niet_klopt()
     {
@@ -190,6 +290,10 @@ public sealed class EenvoudigBoekenTests
     [InlineData("Totaal excl. BTW € 8,65\nBTW (21%) € 1,82\nTotaal incl. BTW € 10,47", "21:182")]
     [InlineData("BTW 9% over 10,00 0,90\nBTW 21% over 10,00 2,10\nTotaal 23,00", "9:90 21:210")]
     [InlineData("21,00% 8,65 1,82\nTe betalen 10,47", "21:182")]
+    [InlineData("Verf 10,00 21% 2,10 12,10\nKwast 5,00 21% 1,05 6,05\nBTW 21% over 15,00 3,15\nTotaal 18,15", "21:315")]
+    [InlineData("Verf 10,00 21% 2,10 12,10\nKwast 5,00 21% 1,05 6,05\nTotaal 18,15", "21:315")]
+    [InlineData("Verf 10,00 21% 2,10 12,10\nKwast 5,00 21% 1,05 6,05\n15,00 21% 3,15 18,15", "21:315")]
+    [InlineData("BTW 21% over 15,00 3,15\nTotaal BTW 21% 3,15\nTotaal 18,15", "21:315")]
     [InlineData("1.0 € 8,65 - 21% € 8,65\nTotaal 10,47", "")]
     [InlineData("Korting 21% 5,00\nTotaal 30,00", "")]
     [InlineData(null, "")]
@@ -228,6 +332,31 @@ public sealed class EenvoudigBoekenTests
 
         await _dienst.MarkeerAangegevenAsync(Adm, Btwtijdvak.Rond(Datum, Btwtijdvaksoort.Kwartaal));
         Assert.Equal("1e kwartaal 2027", Stappenplan.Bepaal(_data.Stand, Btwtijdvaksoort.Kwartaal, vandaag).Tijdvak.Naam);
+    }
+
+    /// <summary>Elke bankrekening moet bij zijn; één rekening die achterloopt maakt de aangifte onvolledig.</summary>
+    [Fact]
+    public async Task Het_stappenplan_noemt_de_bankrekening_die_achterloopt()
+    {
+        var vandaag = new DateOnly(2027, 1, 10);
+        await BewaarAsync(new(true, Datum, 1210, _data.Energie.Id, [Btwdeel.Van(1210, 21)], Betaalwijze.Bank, "Energie"));
+        var betaal = _data.Bankdagboek("RABO", "NL91ABNA0417164300");
+        var spaarrekening = _data.Rekening(1110, "Spaarrekening", RekeningSoort.Balans, null);
+        var spaar = _data.Bankdagboek("SPAAR", "NL20INGB0001234567", spaarrekening);
+        _data.Bankafschriften.Add(new Bankafschrift(Adm, betaal, "1", new DateOnly(2026, 12, 31), 0, 0));
+        _data.Bankafschriften.Add(new Bankafschrift(Adm, spaar, "1", new DateOnly(2026, 10, 31), 0, 0));
+
+        var stap = Stappen(vandaag)[0];
+        Assert.False(stap.IsKlaar);
+        Assert.Equal("Loopt achter: SPAAR (tot en met 31 oktober 2026).", stap.Tekst);
+
+        _data.Bankafschriften.Add(new Bankafschrift(Adm, spaar, "2", new DateOnly(2026, 12, 30), 0, 0));
+        Assert.True(Stappen(vandaag)[0].IsKlaar);
+        Assert.Equal("Ingelezen tot en met 30 december 2026.", Stappen(vandaag)[0].Tekst);
+
+        _data.Bankafschriften.RemoveAt(2);
+        spaarrekening.Deactiveer(); // een opgeheven rekening houdt niets op
+        Assert.True(Stappen(vandaag)[0].IsKlaar);
     }
 
     /// <summary>In een lopend tijdvak hoeft er nog niets: alleen werk dat er ligt is een volgende stap.</summary>
