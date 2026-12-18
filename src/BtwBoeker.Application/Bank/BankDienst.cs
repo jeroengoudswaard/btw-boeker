@@ -241,7 +241,7 @@ public sealed class BankDienst(IDatabaseSessie sessie, TimeProvider tijd)
                 if (Domain.Financien.Btw.BtwRegels.Btwrekening(stand.Rekeningen, soort) is null)
                 {
                     var rol = soort == Domain.Financien.Btw.BtwSoort.Voorbelasting ? "Voorbelasting" : "Te betalen btw";
-                    throw new InvalidOperationException($"Wijs eerst een rekening {rol} aan in het rekeningschema; daar komt de btw van deze regel op.");
+                    throw new InvalidOperationException($"Wijs eerst een rekening {rol} aan; daar komt de btw van deze regel op.");
                 }
             }
 

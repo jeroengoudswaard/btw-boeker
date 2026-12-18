@@ -91,7 +91,7 @@
                     <Button Content="Sjabloon_bestand…" Command="{Binding SjabloonInlezenCommand}"
                             Margin="0,0,8,8" ToolTip="Een rekeningschema-sjabloon (.btwsjabloon), bijvoorbeeld geëxporteerd uit een andere administratie"
                             AutomationProperties.AutomationId="SjabloonInlezen" />
-                    <Button Content="_Leeg beginnen" Command="{Binding LeegBeginnenCommand}" Margin="0,0,8,8" ToolTip="Begint zonder rekeningen; u maakt ze zelf bij Rekeningschema" AutomationProperties.AutomationId="LeegBeginnen" />
+                    <Button Content="_Leeg beginnen" Command="{Binding LeegBeginnenCommand}" Margin="0,0,8,8" ToolTip="{DynamicResource T.Tip.LeegBeginnen}" AutomationProperties.AutomationId="LeegBeginnen" />
                 </WrapPanel>
             </StackPanel>
         </tg:Groepskader>
@@ -156,7 +156,7 @@
                                     <TextBlock Text="{Binding Boekmelding}" Style="{StaticResource Toelichting}" TextWrapping="Wrap" AutomationProperties.AutomationId="PostBoekmelding"
                                                Visibility="{Binding IsBewerkbaar, Converter={StaticResource BoolNaarZichtbaar}}" />
                                     <!-- Besluit 50: zonder btw-rekening één knop naar wat eerst moet (besluit 40). -->
-                                    <Button Content="Naar het rekeningschema" Style="{StaticResource Linkknop}" HorizontalAlignment="Left"
+                                    <Button Content="{DynamicResource T.Knop.NaarRekeningschema}" Style="{StaticResource Linkknop}" HorizontalAlignment="Left"
                                             Command="{Binding DataContext.NaarRekeningschemaCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             Visibility="{Binding OntbrekendeBtwrekening, Converter={StaticResource NietNullNaarZichtbaar}}"
                                             ToolTip="Maak daar een rekening voor de btw en kom terug" AutomationProperties.AutomationId="PostNaarRekeningschema" />
@@ -481,7 +481,7 @@
                                     </StackPanel>
                                     <Button Content="Naar de _boeking" HorizontalAlignment="Left" MinWidth="96" Command="{Binding NaarPostCommand}" ContentTemplate="{StaticResource Toegangstekst}"
                                             Visibility="{Binding IsNaarPostZichtbaar, Converter={StaticResource BoolNaarZichtbaar}}"
-                                            ToolTip="De boeking van deze transactie in het journaal" AutomationProperties.AutomationId="NaarPost" />
+                                            ToolTip="{DynamicResource T.Tip.NaarPost}" AutomationProperties.AutomationId="NaarPost" />
                                     <TextBlock Style="{StaticResource Toelichting}" Margin="0,12,0,0" TextWrapping="Wrap" Text="{DynamicResource T.Tekst.ConceptBank}"
                                                Visibility="{Binding GeselecteerdeMutatie.IsTeVerwerken, Converter={StaticResource OnwaarNaarZichtbaar}}" />
                                 </StackPanel>
@@ -976,7 +976,7 @@
                             <TextBlock VerticalAlignment="Center" Text="{Binding Conceptmelding}" TextWrapping="Wrap"
                                        AutomationProperties.AutomationId="Conceptmelding"
                                        Visibility="{Binding Conceptmelding, Converter={StaticResource NietNullNaarZichtbaar}}" />
-                            <Button Content="Naar het _journaal" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Linkknop}"
+                            <Button Content="{DynamicResource T.Knop.NaarJournaal}" Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource Linkknop}"
                                     Command="{Binding NaarJournaalCommand}" CommandParameter="{Binding Jaar}"
                                     Visibility="{Binding Conceptmelding, Converter={StaticResource NietNullNaarZichtbaar}}" AutomationProperties.AutomationId="RapportNaarJournaal" />
                         </WrapPanel>
@@ -986,7 +986,7 @@
                             <CheckBox Content="_Rekeningen tonen" ContentTemplate="{StaticResource Toegangstekst}" IsChecked="{Binding RekeningenTonen}"
                                       VerticalAlignment="Center" Margin="0,0,16,0" ToolTip="Laat onder elke regel zien uit welke rekeningen het bedrag bestaat" AutomationProperties.AutomationId="RekeningenTonen" />
                             <Button Content="_Indeling bewerken…" Command="{Binding IndelingBewerkenCommand}" AutomationProperties.AutomationId="IndelingBewerken"
-                                    ToolTip="Kopjes, regels en subtotalen kiezen; het rekeningschema en de boekingen veranderen niet." />
+                                    ToolTip="{DynamicResource T.Tip.Indeling}" />
                         </StackPanel>
                         <TextBlock DockPanel.Dock="Top" Text="{Binding JaarrekeningMelding}" TextWrapping="Wrap" Margin="0,0,0,12"
                                    Visibility="{Binding JaarrekeningMelding, Converter={StaticResource NietNullNaarZichtbaar}}"

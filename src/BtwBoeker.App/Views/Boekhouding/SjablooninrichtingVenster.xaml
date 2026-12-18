@@ -57,7 +57,7 @@
             <!-- ===== Rekeningen ===== -->
             <DockPanel Visibility="{Binding Stap, Converter={StaticResource GelijkAanZichtbaar}, ConverterParameter=Rekeningen}">
                 <TextBlock DockPanel.Dock="Top" Style="{StaticResource Toelichting}" Margin="0,0,0,8" TextWrapping="Wrap"
-                           Text="Zet rekeningen die u niet nodig hebt uit en pas namen aan. Later toevoegen kan altijd in het Rekeningschema. De reserverekening is nodig voor de jaarafsluiting." />
+                           Text="{DynamicResource T.Tekst.SjabloonRekeningen}" />
                 <TextBlock DockPanel.Dock="Bottom" Text="{Binding Rekeningfout}" Style="{StaticResource Foutmelding}" Margin="0,8,0,0"
                            Visibility="{Binding Rekeningfout, Converter={StaticResource NietNullNaarZichtbaar}}" />
                 <DataGrid ItemsSource="{Binding Rekeningen}" AutoGenerateColumns="False" CanUserAddRows="False" CanUserDeleteRows="False"

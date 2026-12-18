@@ -15,14 +15,14 @@
             <StackPanel>
                 <TextBlock Text="{Binding Titel}" Style="{StaticResource Sectietitel}" Margin="0,0,0,8" />
                 <TextBlock Style="{StaticResource Toelichting}" TextWrapping="Wrap"
-                           Text="Kies per deel kopjes, regels en subtotalen. Een regel telt de rekeningen van de gekozen rubrieken op. Het rekeningschema en de boekingen veranderen niet." />
+                           Text="{DynamicResource T.Tekst.Indeling}" />
             </StackPanel>
         </Border>
 
         <Border DockPanel.Dock="Bottom" Padding="24,12" BorderThickness="0,1,0,0" BorderBrush="{DynamicResource CardStrokeColorDefaultBrush}">
             <DockPanel>
                 <Button DockPanel.Dock="Left" Content="_Eén regel per rubriek" Command="{Binding AutomatischCommand}" AutomationProperties.AutomationId="IndelingAutomatisch"
-                        ToolTip="Begin opnieuw met de indeling van het rekeningschema; pas na Opslaan definitief." />
+                        ToolTip="{DynamicResource T.Tip.IndelingOpnieuw}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
                     <Button Content="_Opslaan" Style="{StaticResource DialoogKnop}" IsDefault="True" Command="{Binding OpslaanCommand}"
                             AutomationProperties.AutomationId="IndelingOpslaan" />

@@ -39,6 +39,12 @@ public sealed partial class PostRegelEditor : ObservableObject
     /// </summary>
     public IReadOnlyList<Grootboekrekening> Rekeningen { get; init; } = [];
 
+    /// <summary>De woorden van de gekozen weergave, voor de melding bij een ontbrekende btw-rekening.</summary>
+    public required Woordenboek Woorden { get; init; }
+
+    /// <summary>De weergave is gewisseld: de melding noemt het scherm bij zijn nieuwe naam.</summary>
+    internal void WoordenGewijzigd() => OnPropertyChanged(nameof(Fout));
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Btwkeuzes))]
     public partial Grootboekrekening? GekozenRekening { get; set; }
@@ -124,7 +130,7 @@ public sealed partial class PostRegelEditor : ObservableObject
         : GekozenRekening is null ? "Kies een rekening."
         : IsBtwRegel && !string.IsNullOrWhiteSpace(Btwtekst) && Aangepast is null ? "Gebruik voor de btw een bedrag zoals 1,82."
         : IsBtwRegel && GekozenBtw.Inclusief && BtwBedrag.Centen > Ingevoerd.Centen ? "De btw is groter dan het bedrag."
-        : OntbrekendeRol is { } rol ? $"Wijs eerst een rekening {rol} aan in het rekeningschema."
+        : OntbrekendeRol is { } rol ? string.Format(System.Globalization.CultureInfo.CurrentCulture, Woorden["Tekst.WijsBtwAan"], rol)
         : null;
 
     /// <summary>De regels voor de journaalpost: de grondslag en, bij btw, direct erna het btw-bedrag (besluit 50).</summary>
@@ -204,11 +210,14 @@ public sealed partial class PostRegelEditor : ObservableObject
 public sealed partial class PostEditor : ObservableObject
 {
     private readonly string _origineel;
+    private readonly Woordenboek _woorden;
 
-    public PostEditor(Journaalpost? post, IReadOnlyList<Dagboek> dagboeken, IReadOnlyList<Grootboekrekening> rekeningen, DateOnly vandaag)
+    public PostEditor(Journaalpost? post, IReadOnlyList<Dagboek> dagboeken, IReadOnlyList<Grootboekrekening> rekeningen, DateOnly vandaag, Woordenboek woorden)
     {
+        ArgumentNullException.ThrowIfNull(woorden);
         ArgumentNullException.ThrowIfNull(dagboeken);
         ArgumentNullException.ThrowIfNull(rekeningen);
+        _woorden = woorden;
         Id = post?.Id;
         Nummer = post?.Nummer ?? "(nieuw)";
         IsAlleenLezen = post?.IsGeboekt == true;
@@ -223,8 +232,8 @@ public sealed partial class PostEditor : ObservableObject
         Regels.CollectionChanged += RegelsGewijzigd;
         if (post is null)
         {
-            Regels.Add(new PostRegelEditor { Rekeningen = Rekeningen });
-            Regels.Add(new PostRegelEditor { Rekeningen = Rekeningen });
+            Regels.Add(new PostRegelEditor { Woorden = _woorden, Rekeningen = Rekeningen });
+            Regels.Add(new PostRegelEditor { Woorden = _woorden, Rekeningen = Rekeningen });
         }
         else
         {
@@ -232,7 +241,7 @@ public sealed partial class PostEditor : ObservableObject
         }
 
         _origineel = Momentopname();
-        NieuweRegelCommand = new RelayCommand(() => Regels.Add(new PostRegelEditor { Rekeningen = Rekeningen }), () => !IsAlleenLezen);
+        NieuweRegelCommand = new RelayCommand(() => Regels.Add(new PostRegelEditor { Woorden = _woorden, Rekeningen = Rekeningen }), () => !IsAlleenLezen);
         VerwijderRegelCommand = new RelayCommand<PostRegelEditor>(r => Regels.Remove(r!), r => !IsAlleenLezen && r is not null);
     }
 
@@ -340,11 +349,20 @@ public sealed partial class PostEditor : ObservableObject
 
         foreach (var oud in eerder.Regels)
         {
-            var regel = new PostRegelEditor { Rekeningen = Rekeningen, GekozenRekening = Rekeningen.FirstOrDefault(r => r.Id == oud.GekozenRekening?.Id) };
+            var regel = new PostRegelEditor { Woorden = _woorden, Rekeningen = Rekeningen, GekozenRekening = Rekeningen.FirstOrDefault(r => r.Id == oud.GekozenRekening?.Id) };
             regel.GekozenBtw = regel.Btwkeuzes.FirstOrDefault(k => k.Tekst == oud.GekozenBtw.Tekst) ?? BtwKeuze.Geen;
             (regel.Omschrijving, regel.Debettekst, regel.Credittekst) = (oud.Omschrijving, oud.Debettekst, oud.Credittekst);
             (regel.Btwtekst, regel.IsBtwAanpassen) = (oud.Btwtekst, oud.IsBtwAanpassen);
             Regels.Add(regel);
+        }
+    }
+
+    /// <summary>De weergave is gewisseld; de regels melden hun fout opnieuw en daarmee ook de boekmelding.</summary>
+    internal void WoordenGewijzigd()
+    {
+        foreach (var regel in Regels)
+        {
+            regel.WoordenGewijzigd();
         }
     }
 
@@ -363,6 +381,7 @@ public sealed partial class PostEditor : ObservableObject
             var regel = regels[i];
             var editor = new PostRegelEditor
             {
+                Woorden = _woorden,
                 Rekeningen = Rekeningen,
                 GekozenRekening = Rekeningen.FirstOrDefault(r => r.Id == regel.Rekening.Id) ?? regel.Rekening,
                 Omschrijving = regel.Omschrijving,

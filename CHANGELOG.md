@@ -4,6 +4,14 @@ De opmaak volgt [Keep a Changelog](https://keepachangelog.com/nl/1.1.0/) en de v
 
 ## [Onuitgebracht]
 
+## [0.23.1] - 2026-12-18: Leesbaar in het donkere thema en knoppen met de juiste naam
+
+### Opgelost
+- **Donker thema:** gewone tekst op de boekhoudpagina's kon zwart op donkergrijs staan, zoals het bedrag op de btw-aangifte en de melding bij Overzichten dat een concept nog niet meetelt. Alle tekst volgt nu het thema.
+- **Donker thema:** de ondertitel van een rapport is op het scherm beter leesbaar. De afdruk is niet veranderd.
+- **Knoppen noemen het scherm zoals het heet.** In Eenvoudig staat er *Naar alle boekingen* en *Naar de potjes*; in Expert blijft het *Naar het journaal* en *Naar het rekeningschema*. Ze wisselen direct mee met de weergave.
+- **Toelichtingen en tooltips** die naar zo'n scherm verwijzen, gebruiken nu ook de naam van de gekozen weergave, zoals "Wijs eerst bij Potjes een potje Voorbelasting aan."
+
 ## [0.23.0] - 2026-12-18: Btw-aangifte, boeken in gewone woorden en hulp in de app
 
 ### Toegevoegd

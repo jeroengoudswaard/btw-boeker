@@ -57,7 +57,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         {
             Jaar = Boekjaren.Contains(jaar) ? jaar : Jaar;
             Subtab = onderdeel;
-        });
+        }, Woorden);
         Btw.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName == nameof(BtwAangifteViewModel.Tabel))
@@ -415,19 +415,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
 
         KoppelRekeningen(true);
 
-        var gekozenJaar = GeselecteerdJaar?.Jaar;
-        Jaren.Clear();
-        foreach (var boekjaar in _stand.Boekjaren.OrderByDescending(b => b.Jaar))
-        {
-            var posten = _stand.Posten.Where(p => p.Datum.Year == boekjaar.Jaar).ToList();
-            var later = _stand.Boekjaar(boekjaar.Jaar + 1) is { IsOpen: false } ? boekjaar.Jaar + 1 : (int?)null;
-            Jaren.Add(new JaarRegel(
-                boekjaar.Jaar, boekjaar.IsOpen, boekjaar.IsOpen ? "Open" : "Afgesloten",
-                posten.Count(p => !p.IsGeboekt), posten.Count(p => p.IsGeboekt),
-                boekjaar.IsOpen ? Application.Boekhouding.Afsluitcontrole.Voor(_stand, boekjaar.Jaar) : null, later));
-        }
-
-        GeselecteerdJaar = Jaren.FirstOrDefault(j => j.Jaar == gekozenJaar);
+        ZetJaren(_stand);
 
         _allePosten = MaakPostregels();
         BerekenZonderBon();
@@ -726,7 +714,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         var dagboeken = _stand.Dagboeken
             .Where(d => d.Soort != DagboekSoort.Bank || (post is not null && d.Id == post.Dagboek.Id))
             .OrderBy(d => d.Soort).ThenBy(d => d.Code, StringComparer.Ordinal).ToList();
-        var editor = new PostEditor(post, dagboeken, actieveRekeningen, Vandaag);
+        var editor = new PostEditor(post, dagboeken, actieveRekeningen, Vandaag, Woorden);
         KoppelEditor(editor);
         Editor = editor;
     }
@@ -894,6 +882,24 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         KaartKoptip = KaartDebetkop == Woorden["Debet"] ? Woorden.Uitleg("Debet") : null;
     }
 
+    /// <summary>De boekjaren opnieuw opbouwen; het gekozen jaar blijft open.</summary>
+    private void ZetJaren(BoekhoudingStand stand)
+    {
+        var gekozenJaar = GeselecteerdJaar?.Jaar;
+        Jaren.Clear();
+        foreach (var boekjaar in stand.Boekjaren.OrderByDescending(b => b.Jaar))
+        {
+            var posten = stand.Posten.Where(p => p.Datum.Year == boekjaar.Jaar).ToList();
+            var later = stand.Boekjaar(boekjaar.Jaar + 1) is { IsOpen: false } ? boekjaar.Jaar + 1 : (int?)null;
+            Jaren.Add(new JaarRegel(
+                boekjaar.Jaar, boekjaar.IsOpen, boekjaar.IsOpen ? "Open" : "Afgesloten",
+                posten.Count(p => !p.IsGeboekt), posten.Count(p => p.IsGeboekt), Woorden,
+                boekjaar.IsOpen ? Application.Boekhouding.Afsluitcontrole.Voor(stand, boekjaar.Jaar) : null, later));
+        }
+
+        GeselecteerdJaar = Jaren.FirstOrDefault(j => j.Jaar == gekozenJaar);
+    }
+
     private void WoordenGewijzigd(object? sender, PropertyChangedEventArgs e)
     {
         OnPropertyChanged(nameof(Titel));
@@ -903,6 +909,14 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         {
             _allePosten = MaakPostregels();
             PasPostfilterToe(GeselecteerdePost?.Id);
+            ZetJaren(_stand);
+        }
+
+        Btw.WoordenGewijzigd();
+        Editor?.WoordenGewijzigd();
+        foreach (var regel in Boekingsregels)
+        {
+            regel.WoordenGewijzigd();
         }
 
         ZetKaartkoppen();

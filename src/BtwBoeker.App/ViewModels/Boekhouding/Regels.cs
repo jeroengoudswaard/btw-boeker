@@ -167,10 +167,11 @@ public enum Vervolgactie
 /// Eén boekjaar in de lijst en het detail. Besluit 40: alleen de actie die nu kan (<see cref="KanAfsluiten"/>,
 /// <see cref="KanHeropenen"/>); anders <see cref="Toelichting"/> en een knop naar wat eerst moet (<see cref="Vervolg"/>).
 /// </summary>
+/// <param name="Woorden">De woorden van de gekozen weergave, voor de knop en de toelichting.</param>
 /// <param name="Controle">De voorwaarden voor afsluiten (alleen bij een open jaar).</param>
 /// <param name="LaterAfgesloten">Het volgende jaar als dat al is afgesloten; dan moet dat eerst worden heropend.</param>
 public sealed record JaarRegel(
-    int Jaar, bool IsOpen, string Statustekst, int AantalConcepten, int AantalGeboekt,
+    int Jaar, bool IsOpen, string Statustekst, int AantalConcepten, int AantalGeboekt, Woordenboek Woorden,
     Application.Boekhouding.Afsluitcontrole? Controle = null, int? LaterAfgesloten = null)
 {
     public string Jaartekst => Jaar.ToString(CultureInfo.InvariantCulture);
@@ -191,7 +192,7 @@ public sealed record JaarRegel(
         (true, Application.Boekhouding.Afsluitbeletsel.Concepten) => string.Create(CultureInfo.CurrentCulture,
             $"Er {(Controle!.Concepten == 1 ? "staat nog 1 conceptpost" : $"staan nog {Controle.Concepten} conceptposten")} in {Jaartekst}. Boek of verwijder ze eerst."),
         (true, Application.Boekhouding.Afsluitbeletsel.EerderJaarOpen) => string.Create(CultureInfo.CurrentCulture, $"Sluit eerst {Controle!.EerderJaar} af."),
-        (true, Application.Boekhouding.Afsluitbeletsel.GeenReserve) => "Wijs eerst een reserverekening aan in het rekeningschema; daarheen gaat het resultaat.",
+        (true, Application.Boekhouding.Afsluitbeletsel.GeenReserve) => Woorden["Tekst.WijsReserveAan"],
         (true, _) => string.Empty,
         _ when LaterAfgesloten is { } later => string.Create(CultureInfo.CurrentCulture, $"Afgesloten. Heropen eerst {later}."),
         _ => string.Create(CultureInfo.CurrentCulture, $"Afgesloten. Heropenen verwijdert de afsluitpost en de openingsbalans van {Jaar + 1}."),
@@ -211,9 +212,9 @@ public sealed record JaarRegel(
 
     public string Vervolgtekst => Vervolg switch
     {
-        Vervolgactie.NaarJournaal => "Naar het journaal",
+        Vervolgactie.NaarJournaal => Woorden.ZonderToets("Knop.NaarJournaal"),
         Vervolgactie.NaarEerderJaar => string.Create(CultureInfo.CurrentCulture, $"Naar {Controle!.EerderJaar}"),
-        Vervolgactie.NaarRekeningschema => "Naar het rekeningschema",
+        Vervolgactie.NaarRekeningschema => Woorden.ZonderToets("Knop.NaarRekeningschema"),
         _ => string.Empty,
     };
 }

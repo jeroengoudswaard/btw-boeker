@@ -80,6 +80,11 @@ public sealed class ActiesVolgensStatusTests : IDisposable
         Assert.Equal(Vervolgactie.NaarJournaal, jaar.Vervolg);
         Assert.Equal("Naar het journaal", jaar.Vervolgtekst);
 
+        vm.GeselecteerdJaar = jaar;
+        vm.Woorden.Weergave = Application.Instellingen.Weergavemodus.Eenvoudig;
+        Assert.Equal("Naar alle boekingen", Jaar(vm, 2026).Vervolgtekst); // wisselt direct mee, en het detail blijft open
+        Assert.Equal("Naar alle boekingen", vm.GeselecteerdJaar?.Vervolgtekst);
+
         vm.VervolgCommand.Execute(jaar);
 
         Assert.Equal(BoekhoudingSubtab.Journaal, vm.Subtab);
@@ -115,6 +120,12 @@ public sealed class ActiesVolgensStatusTests : IDisposable
 
         Assert.False(jaar.KanAfsluiten);
         Assert.Equal(Vervolgactie.NaarRekeningschema, jaar.Vervolg);
+        Assert.Equal("Wijs eerst een reserverekening aan in het rekeningschema; daarheen gaat het resultaat.", jaar.Toelichting);
+
+        vm.Woorden.Weergave = Application.Instellingen.Weergavemodus.Eenvoudig;
+        jaar = Jaar(vm, 2026);
+        Assert.Equal("Wijs eerst bij Potjes een potje voor de reserve aan; daarheen gaat het resultaat.", jaar.Toelichting);
+        Assert.Equal("Naar de potjes", jaar.Vervolgtekst);
 
         vm.VervolgCommand.Execute(jaar);
 

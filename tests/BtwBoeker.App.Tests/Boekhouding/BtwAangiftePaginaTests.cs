@@ -101,6 +101,15 @@ public sealed class BtwAangiftePaginaTests : IDisposable
         var punt = Assert.Single(vm.Btw.Controlepunten);
         Assert.StartsWith("1 ", punt.Tekst, StringComparison.Ordinal);
 
+        var gemeld = 0;
+        vm.Btw.PropertyChanged += (_, e) => gemeld += e.PropertyName == nameof(vm.Btw.Controlepunten) ? 1 : 0;
+        vm.Woorden.Weergave = Application.Instellingen.Weergavemodus.Expert;
+        Assert.Equal("Naar het journaal", Assert.Single(vm.Btw.Controlepunten).Knoptekst);
+        gemeld = 0;
+        vm.Woorden.Weergave = Application.Instellingen.Weergavemodus.Eenvoudig;
+        Assert.Equal("Naar alle boekingen", Assert.Single(vm.Btw.Controlepunten).Knoptekst);
+        Assert.True(gemeld > 0, "De knop wisselt niet direct mee met de weergave.");
+
         vm.Btw.NaarCommand.Execute(punt);
         Assert.Equal(BoekhoudingSubtab.Journaal, vm.Subtab);
     }

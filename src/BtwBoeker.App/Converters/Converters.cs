@@ -124,7 +124,7 @@ public sealed class RapportNaarDocumentConverter : IValueConverter
             return null;
         }
 
-        var document = Diensten.WpfAfdrukDienst.MaakDocument(tabel);
+        var document = Diensten.WpfAfdrukDienst.MaakDocument(tabel, opScherm: true);
         document.PagePadding = new Thickness(0);
         document.Background = Brushes.Transparent;
         document.SetResourceReference(System.Windows.Documents.FlowDocument.ForegroundProperty, "TextFillColorPrimaryBrush");

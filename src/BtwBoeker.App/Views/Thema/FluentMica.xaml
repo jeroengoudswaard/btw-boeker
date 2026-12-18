@@ -333,6 +333,9 @@
 
     <!-- Onderdelen die de navigatiebalk kiest: alleen de inhoud, zonder tabkoppen en zonder de lijn waar die stonden. -->
     <Style x:Key="Onderdeelpaneel" TargetType="TabControl">
+        <!-- Het paneel en zijn tabbladen hebben een eigen stijl en dus niet die van Fluent. Zonder deze twee kleuren erft losse
+             tekst in de onderdelen het zwart van het klassieke thema, ook in donker. -->
+        <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="TabControl">
@@ -347,6 +350,7 @@
             <Setter.Value>
                 <Style TargetType="TabItem">
                     <Setter Property="Visibility" Value="Collapsed" />
+                    <Setter Property="Foreground" Value="{DynamicResource TextFillColorPrimaryBrush}" />
                 </Style>
             </Setter.Value>
         </Setter>
