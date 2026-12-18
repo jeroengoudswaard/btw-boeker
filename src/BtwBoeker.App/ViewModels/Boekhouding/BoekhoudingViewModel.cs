@@ -52,7 +52,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         Btw = new BtwAangifteViewModel(administratie, () => Vandaag, actie => VoerUitAsync(async () =>
         {
             await actie(_dienst);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
         }, null), (onderdeel, jaar) =>
         {
             Jaar = Boekjaren.Contains(jaar) ? jaar : Jaar;
@@ -318,7 +318,6 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             _halveRegels = [.. Boekingsregels.Where(r => r.IsGewijzigd && r.Fout is not null)];
             var aantalHalf = _halveRegels.Count;
             var isOnvolledig = OnvolledigeBoeking is not null;
-            var halveEditor = isOnvolledig && Editor is { IsGewijzigd: true } ? Editor : null;
             Guid? selectie = Editor?.Id;
             if (Editor is { IsGewijzigd: true } editor && !isOnvolledig)
             {
@@ -337,11 +336,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
                 await Bankdienst.PasRegelsToeAsync(Soort); // besluit 38: regels toepassen gaat vanzelf
             }
 
-            await LaadAsync(selectie);
-            if (halveEditor is not null)
-            {
-                HerstelEditor(halveEditor);
-            }
+            await LaadAsync(selectie, houdInvoer: isOnvolledig);
 
             List<string> meldingen = [];
             if (zonderBon is not null)
@@ -393,13 +388,32 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             return;
         }
 
-        await VoerUitAsync(() => LaadAsync(Editor?.Id), "De boekhouding kon niet worden geladen.");
+        await VoerUitAsync(async () =>
+        {
+            if (EenvoudigeBoeking is { IsGewijzigd: true })
+            {
+                EenvoudigeBoeking = null; // verworpen; een gewijzigde editor wordt bij het laden vervangen
+            }
+
+            await LaadAsync(Editor?.Id);
+        }, "De boekhouding kon niet worden geladen.");
     }
 
-    private async Task LaadAsync(Guid? postSelectie)
+    /// <summary>
+    /// Besluit 62: opnieuw laden na een handeling die niet over de open boeking gaat. Wat daarin is ingevuld maar nog niet
+    /// opgeslagen, staat er daarna weer, met de actuele rekeningen. Zonder wijzigingen gelijk aan <see cref="LaadAsync"/>.
+    /// </summary>
+    private Task HerlaadAsync(Guid? postSelectie) => LaadAsync(postSelectie, houdInvoer: true);
+
+    /// <summary>
+    /// Laadt alles opnieuw en vervangt de editor door de bewaarde gegevens: na opslaan, boeken of verwijderen van de open
+    /// boeking, of als de gebruiker de wijzigingen heeft verworpen. In andere gevallen <see cref="HerlaadAsync"/>.
+    /// </summary>
+    private async Task LaadAsync(Guid? postSelectie, bool houdInvoer = false)
     {
         using var meting = Meetpunt.Start(_logger, "Boekhouding laden " + Soort);
         _stand = await _dienst.LaadAsync(Soort);
+        var half = houdInvoer && Editor is { IsGewijzigd: true } ? Editor : null;
         IsIngericht = _stand.IsIngericht || _stand.Dagboeken.Count > 0;
         IsGeladen = true;
         Rubrieken = [.. _stand.Rubrieken.OrderBy(r => r.Volgorde).ThenBy(r => r.Naam, StringComparer.CurrentCulture)];
@@ -419,10 +433,18 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
 
         _allePosten = MaakPostregels();
         BerekenZonderBon();
-        PasPostfilterToe(postSelectie);
-        if (postSelectie is null || GeselecteerdePost is null)
+        if (half is not null)
         {
-            ToonEditor(null, nieuw: false);
+            HerstelEditor(half);
+            PasPostfilterToe(half.Id);
+        }
+        else
+        {
+            PasPostfilterToe(postSelectie, vervangEditor: true);
+            if (postSelectie is null || GeselecteerdePost is null)
+            {
+                ToonEditor(null, nieuw: false);
+            }
         }
 
         if (KaartRekening is { } kaart)
@@ -440,8 +462,17 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         EenvoudigeBoeking?.Vernieuw(_stand);
     }
 
-    private void PasPostfilterToe(Guid? selectie)
+    /// <summary>Filtert de lijst en opent <paramref name="selectie"/>. Een open boeking met wijzigingen blijft staan en gaat voor
+    /// (besluit 62); staat die niet in de lijst, dan is er niets gekozen.</summary>
+    /// <param name="vervangEditor">Na het laden: de editor toont nog de oude gegevens en telt niet als invoer.</param>
+    private void PasPostfilterToe(Guid? selectie, bool vervangEditor = false)
     {
+        var heeftInvoer = (!vervangEditor && Editor is { IsGewijzigd: true }) || EenvoudigeBoeking is { IsGewijzigd: true };
+        if (heeftInvoer)
+        {
+            selectie = Editor?.Id;
+        }
+
         var zoek = Zoektekst.Trim();
         var zichtbaar = _allePosten
             .Where(p => p.DatumWaarde.Year == Jaar)
@@ -463,7 +494,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             _selectieWordtGezet = false;
         }
 
-        if (GeselecteerdePost is { } gekozen)
+        if (!heeftInvoer && GeselecteerdePost is { } gekozen)
         {
             ToonEditor(gekozen.Post, nieuw: false);
         }
@@ -481,7 +512,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         VoerUitAsync(async () =>
         {
             await _dienst.RichtInAsync(Soort);
-            await LaadAsync(null);
+            await HerlaadAsync(null);
         }, "De boekhouding kon niet worden ingericht.");
 
     /// <summary>Besluit 56: de rekeningen voor een vakantiehuis klaarzetten, zonder vragen.</summary>
@@ -490,7 +521,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         VoerUitAsync(async () =>
         {
             await _dienst.RichtVakantiehuisInAsync(Soort);
-            await LaadAsync(null);
+            await HerlaadAsync(null);
             Melding = "✓ Klaar om te beginnen. Lees nu uw eerste bankafschrift in, bij " + _hulpmiddelen.Woorden["Bank"] + ".";
         }, "De boekhouding kon niet worden ingericht.");
 
@@ -542,7 +573,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             await VoerUitAsync(() => new JaarrekeningDienst(_sessie).PasSjabloonToeAsync(Soort, gelezen.Jaarrekening), "De jaarrekeningindeling uit het sjabloon kon niet worden overgenomen.");
         }
 
-        await VoerUitAsync(() => LaadAsync(null), "De boekhouding kon niet worden geladen.");
+        await VoerUitAsync(() => HerlaadAsync(null), "De boekhouding kon niet worden geladen.");
     }
 
     /// <summary>Bestand › Exporteren › Rekeningschema als sjabloon: alleen nummers, namen, rubrieken en rollen.</summary>
@@ -652,9 +683,12 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         await VoerUitAsync(async () =>
         {
             await _dienst.VerwijderConceptAsync(Soort, post.Id);
-            KoppelEditor(null);
-            Editor = null;
-            await LaadAsync(null);
+            if (Editor?.Id == post.Id)
+            {
+                SluitEditor();
+            }
+
+            await HerlaadAsync(null);
         }, "Het concept kon niet worden verwijderd.");
     }
 
@@ -676,7 +710,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         {
             var nummer = await _dienst.TegenboekAsync(Soort, post.Id, datum);
             Melding = string.Format(CultureInfo.CurrentCulture, Woorden["Melding.Tegenboeking"], nummer);
-            await LaadAsync(null);
+            await HerlaadAsync(null);
             PasPostfilterToe(_allePosten.FirstOrDefault(p => p.Nummer == nummer)?.Id);
         }, null);
     }
@@ -703,8 +737,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
     {
         if (_stand is null || (post is null && !nieuw))
         {
-            KoppelEditor(null);
-            Editor = null;
+            SluitEditor();
             return;
         }
 
@@ -719,12 +752,21 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         Editor = editor;
     }
 
+    private void SluitEditor()
+    {
+        KoppelEditor(null);
+        Editor = null;
+    }
+
     /// <summary>Zet een boeking die nog niet af is terug na het laden, met de actuele rekeningen in de keuzelijsten.</summary>
     private void HerstelEditor(PostEditor half)
     {
         var post = _stand!.Posten.FirstOrDefault(p => p.Id == half.Id);
         ToonEditor(post, nieuw: post is null);
-        Editor!.NeemOver(half);
+        if (!Editor!.IsAlleenLezen) // intussen geboekt: dan is hij onveranderlijk (besluit 7)
+        {
+            Editor.NeemOver(half);
+        }
     }
 
     private void KoppelEditor(PostEditor? editor)
@@ -796,7 +838,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             await _dienst.BewaarRubriekAsync(Soort, new RubriekInvoer(null, naam, Rubrieken.Select(r => r.Volgorde).DefaultIfEmpty(0).Max() + 10));
             NieuweRubriekNaam = string.Empty;
             IsRubriekinvoerOpen = false;
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
         }, null);
     }
 
@@ -970,7 +1012,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             return;
         }
 
-        await VoerUitAsync(() => LaadAsync(null), "De boekhouding kon niet worden geladen.");
+        await VoerUitAsync(() => HerlaadAsync(null), "De boekhouding kon niet worden geladen.");
         Melding = "✓ De indeling is opgeslagen. De jaarrekening hieronder gebruikt hem al.";
     }
 
@@ -1037,7 +1079,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
         return VoerUitAsync(async () =>
         {
             await _dienst.OpenBoekjaarAsync(Soort, jaar);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
         }, null);
     }
 
@@ -1056,7 +1098,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             var resultaat = await _dienst.SluitBoekjaarAsync(Soort, regel.Jaar);
             ShellLog.BoekjaarGewijzigd(_logger, regel.Jaar, Soort.ToString(), "afgesloten");
             Melding = $"Boekjaar {regel.Jaartekst} is afgesloten met een {(resultaat.Centen >= 0 ? "overschot" : "tekort")} van {new Bedrag(Math.Abs(resultaat.Centen))}.";
-            await LaadAsync(null);
+            await HerlaadAsync(null);
         }, null);
     }
 
@@ -1074,7 +1116,7 @@ public sealed partial class BoekhoudingViewModel : PaginaViewModel, IPaginameldi
             await _dienst.HeropenBoekjaarAsync(Soort, regel.Jaar);
             ShellLog.BoekjaarGewijzigd(_logger, regel.Jaar, Soort.ToString(), "heropend");
             Melding = $"Boekjaar {regel.Jaartekst} is heropend.";
-            await LaadAsync(null);
+            await HerlaadAsync(null);
         }, null);
     }
 

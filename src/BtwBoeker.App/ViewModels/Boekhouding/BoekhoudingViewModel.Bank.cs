@@ -121,7 +121,7 @@ public sealed partial class BoekhoudingViewModel
         ShellLog.BankafschriftIngelezen(_logger, Soort.ToString(), resultaat.Nieuw, resultaat.Herkend, resultaat.Werkvoorraad);
         await VoerUitAsync(async () =>
         {
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
             Subtab = BoekhoudingSubtab.Bank;
             Melding = wizard.Samenvatting;
         }, "De boekhouding kon niet worden geladen.");
@@ -146,7 +146,7 @@ public sealed partial class BoekhoudingViewModel
             }
 
             await Bankdienst.WijsToeAsync(Soort, mutatie.Id, rekening.Id, string.IsNullOrWhiteSpace(ToewijsOmschrijving) ? null : ToewijsOmschrijving, btw);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
             KiesMutatie(volgende);
         }, null);
     }
@@ -189,7 +189,7 @@ public sealed partial class BoekhoudingViewModel
         await VoerUitAsync(async () =>
         {
             var uitkomst = await Bankdienst.BoekAllesAsync(Soort);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
             Melding = $"{Woorden.Aantal(uitkomst.Aantal, "Post", "Posten")} {Woorden["Melding.Geboekt"]}.";
             if (uitkomst.Fouten.Count > 0)
             {
@@ -203,7 +203,7 @@ public sealed partial class BoekhoudingViewModel
         VoerUitAsync(async () =>
         {
             var aantal = await Bankdienst.PasRegelsToeAsync(Soort);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
             Melding = string.Create(CultureInfo.CurrentCulture, $"{aantal} {(aantal == 1 ? "transactie" : "transacties")} uit de werkvoorraad herkend.");
         }, null);
 
@@ -391,7 +391,7 @@ public sealed partial class BoekhoudingViewModel
         return VoerUitAsync(async () =>
         {
             await Bankdienst.VerplaatsRegelAsync(Soort, id, stap);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
             GeselecteerdeRegel = Boekingsregels.FirstOrDefault(r => r.Id == id);
         }, null);
     }
@@ -420,7 +420,7 @@ public sealed partial class BoekhoudingViewModel
         await VoerUitAsync(async () =>
         {
             await Bankdienst.VerwijderRegelAsync(Soort, regel.Id!.Value);
-            await LaadAsync(Editor?.Id);
+            await HerlaadAsync(Editor?.Id);
         }, null);
     }
 

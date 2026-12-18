@@ -85,6 +85,7 @@ public sealed partial class BoekhoudingViewModel
             return;
         }
 
+        SluitBoeking();
         Subtab = BoekhoudingSubtab.Journaal;
         if (Boekjaren.Contains(post.Datum.Year))
         {
